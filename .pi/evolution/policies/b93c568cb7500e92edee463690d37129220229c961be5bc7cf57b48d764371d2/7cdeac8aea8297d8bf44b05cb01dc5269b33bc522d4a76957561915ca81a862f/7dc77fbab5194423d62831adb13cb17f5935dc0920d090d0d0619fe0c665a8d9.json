@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "id": "08c16e06e3433e347138658051d469adafc7b68b9e963e1216e9a2a6eeead02a",
+  "scope": {
+    "projectRoot": "C:\\Users\\11192\\Desktop\\pi-main",
+    "providerId": "pi-tools",
+    "serviceId": "offline-export-demo",
+    "interfaceVersion": "tools-v1:80f88d38d52b93a0efc088c8d182912190c11033b10c50e7dbc809e63afc5da9"
+  },
+  "resource": "enabled:preference:3be472812fed1933b3655c13ef506ca7d6fc3278c94d584600dce4876d21433d",
+  "previousId": "7dc77fbab5194423d62831adb13cb17f5935dc0920d090d0d0619fe0c665a8d9",
+  "previousValue": {
+    "kind": "enabled",
+    "observationKind": "preference",
+    "id": "3be472812fed1933b3655c13ef506ca7d6fc3278c94d584600dce4876d21433d",
+    "enabled": false,
+    "fingerprint": "5e6dbc6ba5f495eb73af332a8ed520b6cf0980090456bb6af55005c499b07365"
+  },
+  "value": {
+    "kind": "enabled",
+    "observationKind": "preference",
+    "id": "3be472812fed1933b3655c13ef506ca7d6fc3278c94d584600dce4876d21433d",
+    "enabled": true,
+    "fingerprint": "5e6dbc6ba5f495eb73af332a8ed520b6cf0980090456bb6af55005c499b07365"
+  },
+  "createdAt": "2026-11-15T15:19:21.762Z",
+  "reason": "演示恢复上一个偏好状态。"
+}

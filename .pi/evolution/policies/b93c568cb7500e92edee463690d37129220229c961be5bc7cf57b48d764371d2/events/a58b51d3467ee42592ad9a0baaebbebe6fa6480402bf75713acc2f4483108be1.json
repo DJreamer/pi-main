@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "id": "a58b51d3467ee42592ad9a0baaebbebe6fa6480402bf75713acc2f4483108be1",
+  "scope": {
+    "projectRoot": "C:\\Users\\11192\\Desktop\\pi-main",
+    "providerId": "pi-tools",
+    "serviceId": "offline-export-demo",
+    "interfaceVersion": "tools-v1:80f88d38d52b93a0efc088c8d182912190c11033b10c50e7dbc809e63afc5da9"
+  },
+  "resource": "enabled:skill:898263e32d563a8cb7af6aac04c9dd228a6a01ff516a78425236f15b8b99d786",
+  "previousId": null,
+  "previousValue": null,
+  "value": {
+    "kind": "enabled",
+    "observationKind": "skill",
+    "id": "898263e32d563a8cb7af6aac04c9dd228a6a01ff516a78425236f15b8b99d786",
+    "enabled": false,
+    "fingerprint": "dd4e1731f27b3de7584d3f4ff0bc251862fb4eb7d21f5f7c8371ff2325d27fb6"
+  },
+  "createdAt": "2026-11-15T15:24:10.729Z",
+  "reason": "归档本次开发中两次初始化边界错误的离线 faux 演示；保留原记录，不参与回注。"
+}

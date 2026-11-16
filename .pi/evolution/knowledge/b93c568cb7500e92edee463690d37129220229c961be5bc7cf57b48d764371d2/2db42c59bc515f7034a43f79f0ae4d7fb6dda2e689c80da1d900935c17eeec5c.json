@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "id": "2db42c59bc515f7034a43f79f0ae4d7fb6dda2e689c80da1d900935c17eeec5c",
+  "scope": {
+    "projectRoot": "C:\\Users\\11192\\Desktop\\pi-main",
+    "providerId": "pi-tools",
+    "serviceId": "offline-export-demo",
+    "interfaceVersion": "tools-v1:80f88d38d52b93a0efc088c8d182912190c11033b10c50e7dbc809e63afc5da9"
+  },
+  "key": "start_export.batchSize.maximum",
+  "observations": [
+    {
+      "id": "8c471212a53552b8de646f3d74c08e2c7125825a1cb9531c089244b12ed6a296",
+      "sourceDigest": "05884f2e51b5ce64d280cef002ec2a02d33a2a589ee4f95c05cf313b4d6d6efa",
+      "factDigest": "04b0d27d8d5a1470d7a28f6589836b8e22fb13e9d819e3d566e38050334f9576"
+    }
+  ],
+  "createdAt": "2026-11-15T15:19:21.552Z",
+  "status": "candidate",
+  "effectiveness": "unmeasured",
+  "method": "exact",
+  "decision": {
+    "status": "merged",
+    "representativeId": "8c471212a53552b8de646f3d74c08e2c7125825a1cb9531c089244b12ed6a296",
+    "reason": "All observations have exactly the same value, statement, and beforeAction."
+  },
+  "response": null,
+  "durationMs": 6
+}

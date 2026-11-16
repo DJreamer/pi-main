@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "id": "41b3ec5366a57e6e728a41c6df11b6e5067652be7f37b0616133483ee9d786ab",
+  "scope": {
+    "projectRoot": "C:\\Users\\11192\\Desktop\\pi-main",
+    "providerId": "pi-tools",
+    "serviceId": "offline-export-demo",
+    "interfaceVersion": "tools-v1:80f88d38d52b93a0efc088c8d182912190c11033b10c50e7dbc809e63afc5da9"
+  },
+  "key": "start_export.batchSize.maximum",
+  "observations": [
+    {
+      "id": "035d27b0f97ee3e707658c755cf8eb71ac9afa25ea9e68b569d6716a1e5b56c5",
+      "sourceDigest": "06475ddf1cca507f7bc1409b93bcfbe9fa72ef052c1336da50f126e1d8bf680a",
+      "factDigest": "51e9a152cc62846972cddc06b7d015ea2dd2278b9274b15bb86c04ce4c8b5790"
+    },
+    {
+      "id": "7797d2fc05c31241ca9934110ea53dec2a8c20b71490abcaadb2ca05da623fbc",
+      "sourceDigest": "9f4e1270cf3db3be6b7070f9c89ac57d794bb7872c3fedaf239732a466b187c8",
+      "factDigest": "a015d427ee7734cef70d34138222de5f6549178ac15b3889a8e151845d685c40"
+    },
+    {
+      "id": "8c471212a53552b8de646f3d74c08e2c7125825a1cb9531c089244b12ed6a296",
+      "sourceDigest": "05884f2e51b5ce64d280cef002ec2a02d33a2a589ee4f95c05cf313b4d6d6efa",
+      "factDigest": "04b0d27d8d5a1470d7a28f6589836b8e22fb13e9d819e3d566e38050334f9576"
+    }
+  ],
+  "createdAt": "2026-11-15T15:19:21.679Z",
+  "baseVersionId": "d8f67ec6df64cb6974c909da18513ae8f5774230946e87f677da31b62be5061b",
+  "representativeId": "7797d2fc05c31241ca9934110ea53dec2a8c20b71490abcaadb2ca05da623fbc",
+  "probeId": "reobserve-f31de481-60b1-4b5f-bb5f-4f9936991e7b",
+  "observer": {
+    "id": "default-export-limit/v1",
+    "toolName": "get_export_limits"
+  },
+  "status": "candidate",
+  "effectiveness": "unmeasured",
+  "reason": "A fresh host-owned read-only observation corrects this conflicting candidate set within its declared conditions."
+}

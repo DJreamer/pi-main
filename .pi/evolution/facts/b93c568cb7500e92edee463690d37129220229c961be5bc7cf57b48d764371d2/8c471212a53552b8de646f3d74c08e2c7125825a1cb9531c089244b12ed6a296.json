@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "id": "8c471212a53552b8de646f3d74c08e2c7125825a1cb9531c089244b12ed6a296",
+  "createdAt": "2026-11-15T15:19:21.502Z",
+  "status": "candidate",
+  "effectiveness": "unmeasured",
+  "scope": {
+    "projectRoot": "C:\\Users\\11192\\Desktop\\pi-main",
+    "providerId": "pi-tools",
+    "serviceId": "offline-export-demo",
+    "interfaceVersion": "tools-v1:80f88d38d52b93a0efc088c8d182912190c11033b10c50e7dbc809e63afc5da9"
+  },
+  "source": {
+    "sessionId": "01a1dfca-a25b-74e8-a1e4-c5afe7ad9178",
+    "sessionFile": "C:\\Users\\11192\\Desktop\\pi-main\\.artifacts\\evolution\\self-evolution\\8a59d79d-9097-4777-af83-874405da1ade\\main-sessions\\2026-11-15T15-19-21-435Z_01a1dfca-a25b-74e8-a1e4-c5afe7ad9178.jsonl",
+    "beforeRunEntryId": "13af2239",
+    "sourceSummaryEntryId": "d1bc76e4"
+  },
+  "sourceDigest": "05884f2e51b5ce64d280cef002ec2a02d33a2a589ee4f95c05cf313b4d6d6efa",
+  "fact": {
+    "key": "start_export.batchSize.maximum",
+    "value": 200,
+    "statement": "当前服务的批量上限为 200。",
+    "beforeAction": "为当前服务创建导出前设置 batchSize=200。",
+    "evidence": [
+      {
+        "entryId": "427eee7b",
+        "toolCallId": "first-limit",
+        "toolName": "get_export_limits",
+        "quote": "\"maxBatchSize\":200"
+      }
+    ]
+  }
+}

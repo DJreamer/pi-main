@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "id": "e6312069e483b6f7c8c524420dc7c83a5b2d6d6225a765ecac6f645cd8feaa11",
+  "createdAt": "2026-11-15T15:21:03.834Z",
+  "status": "candidate",
+  "effectiveness": "unmeasured",
+  "scope": {
+    "projectRoot": "C:\\Users\\11192\\Desktop\\pi-main",
+    "providerId": "pi-tools",
+    "serviceId": "offline-export-demo",
+    "interfaceVersion": "tools-v1:80f88d38d52b93a0efc088c8d182912190c11033b10c50e7dbc809e63afc5da9"
+  },
+  "source": {
+    "sessionId": "01a1dfcc-31ec-719c-b2a6-9b4a63ad84f6",
+    "sessionFile": "C:\\Users\\11192\\Desktop\\pi-main\\.artifacts\\evolution\\self-evolution\\ff123ef0-08fe-4ea4-9da0-fb20c69f145a\\main-sessions\\2026-11-15T15-21-03-724Z_01a1dfcc-31ec-719c-b2a6-9b4a63ad84f6.jsonl",
+    "beforeRunEntryId": "c1bd0f43",
+    "sourceSummaryEntryId": "aea901e0"
+  },
+  "sourceDigest": "bea8671f16cc957a7bc9b470020710f25e18f6f539650640f9ec28ab5c6910e1",
+  "memory": {
+    "kind": "preference",
+    "key": "readme.language",
+    "instruction": "README 使用中文。",
+    "appliesTo": "README documentation",
+    "evidence": [
+      {
+        "entryId": "78eca734",
+        "quote": "以后 README 使用中文。"
+      }
+    ]
+  }
+}

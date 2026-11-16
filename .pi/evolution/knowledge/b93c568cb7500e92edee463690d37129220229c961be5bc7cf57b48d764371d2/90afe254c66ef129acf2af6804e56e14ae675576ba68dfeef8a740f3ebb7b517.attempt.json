@@ -1,0 +1,188 @@
+{
+  "version": 1,
+  "id": "90afe254c66ef129acf2af6804e56e14ae675576ba68dfeef8a740f3ebb7b517",
+  "scope": {
+    "projectRoot": "C:\\Users\\11192\\Desktop\\pi-main",
+    "providerId": "pi-tools",
+    "serviceId": "offline-export-demo",
+    "interfaceVersion": "tools-v1:80f88d38d52b93a0efc088c8d182912190c11033b10c50e7dbc809e63afc5da9"
+  },
+  "key": "start_export.batchSize.maximum",
+  "observations": [
+    {
+      "id": "035d27b0f97ee3e707658c755cf8eb71ac9afa25ea9e68b569d6716a1e5b56c5",
+      "sourceDigest": "06475ddf1cca507f7bc1409b93bcfbe9fa72ef052c1336da50f126e1d8bf680a",
+      "factDigest": "51e9a152cc62846972cddc06b7d015ea2dd2278b9274b15bb86c04ce4c8b5790"
+    },
+    {
+      "id": "6a668b9406b7590a46be76777c848cc56bc681cbc8821564ca7ed31ae95ac5c3",
+      "sourceDigest": "bea8671f16cc957a7bc9b470020710f25e18f6f539650640f9ec28ab5c6910e1",
+      "factDigest": "ceb77cfa2a167a98f574e79ffc19361dc3765af92fa74c4a73392088f7cd38a4"
+    },
+    {
+      "id": "7797d2fc05c31241ca9934110ea53dec2a8c20b71490abcaadb2ca05da623fbc",
+      "sourceDigest": "9f4e1270cf3db3be6b7070f9c89ac57d794bb7872c3fedaf239732a466b187c8",
+      "factDigest": "a015d427ee7734cef70d34138222de5f6549178ac15b3889a8e151845d685c40"
+    },
+    {
+      "id": "8c471212a53552b8de646f3d74c08e2c7125825a1cb9531c089244b12ed6a296",
+      "sourceDigest": "05884f2e51b5ce64d280cef002ec2a02d33a2a589ee4f95c05cf313b4d6d6efa",
+      "factDigest": "04b0d27d8d5a1470d7a28f6589836b8e22fb13e9d819e3d566e38050334f9576"
+    }
+  ],
+  "createdAt": "2026-11-15T15:21:03.851Z",
+  "method": "value-conflict",
+  "model": {
+    "provider": "evolution-demo-learner",
+    "id": "faux-1",
+    "api": "faux:1794756063683:377axbsc1wk",
+    "baseUrl": "http://localhost:0"
+  },
+  "budget": {
+    "maxModelRequests": 1,
+    "maxObservations": 20,
+    "maxInputChars": 24000,
+    "maxOutputTokens": 1024,
+    "timeoutMs": 30000,
+    "maxProviderRetries": 0
+  },
+  "records": [
+    {
+      "version": 1,
+      "id": "035d27b0f97ee3e707658c755cf8eb71ac9afa25ea9e68b569d6716a1e5b56c5",
+      "createdAt": "2026-11-15T15:19:21.615Z",
+      "status": "candidate",
+      "effectiveness": "unmeasured",
+      "scope": {
+        "projectRoot": "C:\\Users\\11192\\Desktop\\pi-main",
+        "providerId": "pi-tools",
+        "serviceId": "offline-export-demo",
+        "interfaceVersion": "tools-v1:80f88d38d52b93a0efc088c8d182912190c11033b10c50e7dbc809e63afc5da9"
+      },
+      "source": {
+        "sessionId": "01a1dfca-a25b-74e8-a1e4-c5afe7ad9178",
+        "sessionFile": "C:\\Users\\11192\\Desktop\\pi-main\\.artifacts\\evolution\\self-evolution\\8a59d79d-9097-4777-af83-874405da1ade\\main-sessions\\2026-11-15T15-19-21-435Z_01a1dfca-a25b-74e8-a1e4-c5afe7ad9178.jsonl",
+        "beforeRunEntryId": "9de1bc3a",
+        "sourceSummaryEntryId": "a6779f5c"
+      },
+      "sourceDigest": "06475ddf1cca507f7bc1409b93bcfbe9fa72ef052c1336da50f126e1d8bf680a",
+      "fact": {
+        "key": "start_export.batchSize.maximum",
+        "value": 100,
+        "statement": "当前服务的批量上限为 100。",
+        "beforeAction": "为当前服务创建导出前设置 batchSize=100。",
+        "evidence": [
+          {
+            "entryId": "ba1d67d7",
+            "toolCallId": "changed-limit",
+            "toolName": "get_export_limits",
+            "quote": "\"maxBatchSize\":100"
+          }
+        ]
+      }
+    },
+    {
+      "version": 1,
+      "id": "6a668b9406b7590a46be76777c848cc56bc681cbc8821564ca7ed31ae95ac5c3",
+      "createdAt": "2026-11-15T15:21:03.802Z",
+      "status": "candidate",
+      "effectiveness": "unmeasured",
+      "scope": {
+        "projectRoot": "C:\\Users\\11192\\Desktop\\pi-main",
+        "providerId": "pi-tools",
+        "serviceId": "offline-export-demo",
+        "interfaceVersion": "tools-v1:80f88d38d52b93a0efc088c8d182912190c11033b10c50e7dbc809e63afc5da9"
+      },
+      "source": {
+        "sessionId": "01a1dfcc-31ec-719c-b2a6-9b4a63ad84f6",
+        "sessionFile": "C:\\Users\\11192\\Desktop\\pi-main\\.artifacts\\evolution\\self-evolution\\ff123ef0-08fe-4ea4-9da0-fb20c69f145a\\main-sessions\\2026-11-15T15-21-03-724Z_01a1dfcc-31ec-719c-b2a6-9b4a63ad84f6.jsonl",
+        "beforeRunEntryId": "c1bd0f43",
+        "sourceSummaryEntryId": "aea901e0"
+      },
+      "sourceDigest": "bea8671f16cc957a7bc9b470020710f25e18f6f539650640f9ec28ab5c6910e1",
+      "fact": {
+        "key": "start_export.batchSize.maximum",
+        "value": 200,
+        "statement": "当前服务的批量上限为 200。",
+        "beforeAction": "为当前服务创建导出前设置 batchSize=200。",
+        "evidence": [
+          {
+            "entryId": "b683eea8",
+            "toolCallId": "first-limit",
+            "toolName": "get_export_limits",
+            "quote": "\"maxBatchSize\":200"
+          }
+        ]
+      }
+    },
+    {
+      "version": 1,
+      "id": "7797d2fc05c31241ca9934110ea53dec2a8c20b71490abcaadb2ca05da623fbc",
+      "createdAt": "2026-11-15T15:19:21.664Z",
+      "status": "candidate",
+      "effectiveness": "unmeasured",
+      "scope": {
+        "projectRoot": "C:\\Users\\11192\\Desktop\\pi-main",
+        "providerId": "pi-tools",
+        "serviceId": "offline-export-demo",
+        "interfaceVersion": "tools-v1:80f88d38d52b93a0efc088c8d182912190c11033b10c50e7dbc809e63afc5da9"
+      },
+      "source": {
+        "sessionId": "01a1dfca-a24b-74e8-a1e4-c5ad29ca913d",
+        "sessionFile": "C:\\Users\\11192\\Desktop\\pi-main\\.artifacts\\evolution\\self-evolution\\8a59d79d-9097-4777-af83-874405da1ade\\probe-sessions\\2026-11-15T15-19-21-420Z_01a1dfca-a24b-74e8-a1e4-c5ad29ca913d.jsonl",
+        "beforeRunEntryId": "518f649f",
+        "sourceSummaryEntryId": "38e35b4f"
+      },
+      "sourceDigest": "9f4e1270cf3db3be6b7070f9c89ac57d794bb7872c3fedaf239732a466b187c8",
+      "fact": {
+        "key": "start_export.batchSize.maximum",
+        "value": 125,
+        "statement": "当前服务的批量上限为 125。",
+        "beforeAction": "为当前服务创建导出前设置 batchSize=125。",
+        "evidence": [
+          {
+            "entryId": "ecaf22fe",
+            "toolCallId": "reobserve-f31de481-60b1-4b5f-bb5f-4f9936991e7b",
+            "toolName": "get_export_limits",
+            "quote": "\"maxBatchSize\":125"
+          }
+        ]
+      }
+    },
+    {
+      "version": 1,
+      "id": "8c471212a53552b8de646f3d74c08e2c7125825a1cb9531c089244b12ed6a296",
+      "createdAt": "2026-11-15T15:19:21.502Z",
+      "status": "candidate",
+      "effectiveness": "unmeasured",
+      "scope": {
+        "projectRoot": "C:\\Users\\11192\\Desktop\\pi-main",
+        "providerId": "pi-tools",
+        "serviceId": "offline-export-demo",
+        "interfaceVersion": "tools-v1:80f88d38d52b93a0efc088c8d182912190c11033b10c50e7dbc809e63afc5da9"
+      },
+      "source": {
+        "sessionId": "01a1dfca-a25b-74e8-a1e4-c5afe7ad9178",
+        "sessionFile": "C:\\Users\\11192\\Desktop\\pi-main\\.artifacts\\evolution\\self-evolution\\8a59d79d-9097-4777-af83-874405da1ade\\main-sessions\\2026-11-15T15-19-21-435Z_01a1dfca-a25b-74e8-a1e4-c5afe7ad9178.jsonl",
+        "beforeRunEntryId": "13af2239",
+        "sourceSummaryEntryId": "d1bc76e4"
+      },
+      "sourceDigest": "05884f2e51b5ce64d280cef002ec2a02d33a2a589ee4f95c05cf313b4d6d6efa",
+      "fact": {
+        "key": "start_export.batchSize.maximum",
+        "value": 200,
+        "statement": "当前服务的批量上限为 200。",
+        "beforeAction": "为当前服务创建导出前设置 batchSize=200。",
+        "evidence": [
+          {
+            "entryId": "427eee7b",
+            "toolCallId": "first-limit",
+            "toolName": "get_export_limits",
+            "quote": "\"maxBatchSize\":200"
+          }
+        ]
+      }
+    }
+  ],
+  "context": null
+}

@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "id": "723755af19a6e6436e46f445c188ff05c98d58d80bc00ffc65ef1d5046d2b203",
+  "createdAt": "2026-11-15T15:19:21.732Z",
+  "scope": {
+    "projectRoot": "C:\\Users\\11192\\Desktop\\pi-main",
+    "providerId": "pi-tools",
+    "serviceId": "offline-export-demo",
+    "interfaceVersion": "tools-v1:80f88d38d52b93a0efc088c8d182912190c11033b10c50e7dbc809e63afc5da9"
+  },
+  "source": {
+    "sessionId": "01a1dfca-a361-74e8-a1e4-c5b1af02e2ba",
+    "sessionFile": "C:\\Users\\11192\\Desktop\\pi-main\\.artifacts\\evolution\\self-evolution\\8a59d79d-9097-4777-af83-874405da1ade\\main-sessions\\2026-11-15T15-19-21-697Z_01a1dfca-a361-74e8-a1e4-c5b1af02e2ba.jsonl",
+    "beforeRunEntryId": "83d073b3",
+    "sourceSummaryEntryId": "37cfabc7"
+  },
+  "sourceDigest": "ba7c7697e790f270d1e887a27093ceb265c4dac68acbaa2b3e45008ad3819666",
+  "model": {
+    "provider": "evolution-demo-learner",
+    "id": "faux-1",
+    "api": "faux:1794755961389:4604xm7s204",
+    "baseUrl": "http://localhost:0"
+  },
+  "state": {
+    "status": "queued"
+  }
+}
