@@ -1,5 +1,5 @@
-/** Enables project-configured self-evolution using the separately discovered native run recorder. */
+/** Enables V2 self-evolution using the separately discovered native run recorder. */
 
-import { createEvolutionProjectExtension } from "../lib/evolution/project-extension.ts";
+import { createV2ProjectExtension } from "../lib/evolution-v2/project-extension.ts";
 
-export default createEvolutionProjectExtension();
+export default createV2ProjectExtension();

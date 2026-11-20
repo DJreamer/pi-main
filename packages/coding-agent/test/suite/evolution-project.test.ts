@@ -1,4 +1,4 @@
-/** Exercises the actual project extension, configured model registry, slash commands, and scoped tool fingerprints. */
+/** Exercises the explicit historical V1 factory independently of the ordinary project's V2 entry point. */
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -7,7 +7,6 @@ import type { InlineExtension } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 import { Check } from "typebox/value";
 import { afterEach, describe, expect, it } from "vitest";
-import evolution from "../../../../.pi/extensions/evolution.ts";
 import evolutionRunTrace from "../../../../.pi/extensions/evolution-run-trace.ts";
 import { evolutionFactScopeSchema } from "../../../../.pi/lib/evolution/fact-store.ts";
 import { listEvolutionLibrary } from "../../../../.pi/lib/evolution/memory-policy.ts";
@@ -16,11 +15,12 @@ import {
 	readEvolutionProject,
 	resolveEvolutionProjectScope,
 } from "../../../../.pi/lib/evolution/project-config.ts";
+import { createEvolutionProjectExtension } from "../../../../.pi/lib/evolution/project-extension.ts";
 import { evolutionRunRecordedChannel } from "../../../../.pi/lib/evolution/run-recorded-event.ts";
 import { createEvolutionFactProject, latestEvolutionFact, runEvolutionFactTask } from "./fixtures/evolution-facts.ts";
 import { createTestUiContext, getMessageText, type Harness } from "./harness.ts";
 
-describe("project self-evolution", () => {
+describe("historical V1 project self-evolution", () => {
 	const projects: Awaited<ReturnType<typeof createEvolutionFactProject>>[] = [];
 	const sessions: Harness[] = [];
 	afterEach(async () => {
@@ -32,7 +32,7 @@ describe("project self-evolution", () => {
 		const project = await createEvolutionFactProject();
 		projects.push(project);
 		const configured = initializeEvolutionProject(project.root);
-		const source = await project.createSource([evolutionRunTrace, evolution, ...extra]);
+		const source = await project.createSource([evolutionRunTrace, createEvolutionProjectExtension(), ...extra]);
 		sessions.push(source);
 		const notifications: { message: string; type: string | undefined }[] = [];
 		await source.session.bindExtensions({

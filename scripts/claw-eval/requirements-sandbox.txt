@@ -1,0 +1,6 @@
+# 在 requirements-smoke.txt 基础上增加；Windows Docker Desktop 使用本机 Linux context。
+-r requirements-smoke.txt
+docker==7.2.0
+requests==2.32.3
+urllib3==2.3.0
+pywin32==311; sys_platform == "win32"

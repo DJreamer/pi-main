@@ -1,6 +1,52 @@
 {
-  "version": 1,
-  "enabled": true,
+  "version": 2,
+  "workflow": "review-select-check-v1",
+  "learningEnabled": true,
+  "recallEnabled": true,
+  "retrieval": {
+    "mode": "hybrid",
+    "lexical": {
+      "algorithm": "bm25",
+      "version": 1,
+      "analyzer": "pi-terms-v2",
+      "fields": "summary-v1",
+      "idf": "log1p",
+      "k1": 1.2,
+      "b": 0.75
+    },
+    "profile": {
+      "endpoint": "https://dashscope.aliyuncs.com/api/v1/services/embeddings/multimodal-embedding/multimodal-embedding",
+      "model": "qwen3-vl-embedding",
+      "dimension": 1024,
+      "apiKeyEnv": "DASHSCOPE_API_KEY",
+      "chunkBytes": 8000
+    },
+    "pricing": {
+      "currency": "CNY",
+      "inputPerMillionCny": 0.7,
+      "priceDate": "2026-11-17",
+      "priceSource": "https://help.aliyun.com/zh/model-studio/qwen3-vl-embedding",
+      "usdPerCny": 0.14899132870466938,
+      "conversionBasis": "2026-11-18 中国外汇交易中心人民币汇率中间价：1 USD = 6.7118 CNY；固定预算折算，非结算汇率，不自动刷新。https://www.chinamoney.com.cn/chinese/bkccpr/index.html?tab=2"
+    },
+    "rankWindow": 50,
+    "rankConstant": 60,
+    "indexMaxRequests": 64,
+    "queryMaxRequests": 64,
+    "indexTimeoutMs": 300000,
+    "requestTimeoutMs": 30000,
+    "maxEstimatedUsd": 0.2
+  },
   "environment": "local-workspace",
-  "learningModel": "current"
+  "learningModel": {
+    "provider": "deepseek",
+    "id": "deepseek-flash"
+  },
+  "recallBudget": {
+    "memoryItems": 20,
+    "catalogItems": 10,
+    "memoryChars": 6000,
+    "catalogChars": 4000,
+    "readChars": 24000
+  }
 }

@@ -1,0 +1,72 @@
+{
+	"schemaVersion": 1,
+	"purpose": "wiring-smoke-not-effectiveness",
+	"piCommit": "5d7503d558f4024110d3fbce520e0d091113796e",
+	"clawCommit": "5680b8b11ff2ee5dd2b07b89086a29a5c5c984d7",
+	"hfDataset": "claw-eval/Claw-Eval",
+	"hfRevision": "ca978fd82edb77d52f26f4ccf3f9684a8df84341",
+	"datasetUsed": "task.yaml, graders and fixtures from the pinned Git commit; HF fixture archive not used",
+	"modelId": "deepseek-flash",
+	"judgeModel": "deepseek-flash",
+	"judgeProtocol": "official grader and LLMJudge; DeepSeek transport, 1024 output cap, at most 1 API request per criterion",
+	"groups": ["A", "B", "C"],
+	"trials": 1,
+	"maxTurns": 12,
+	"maxOutputTokens": 2048,
+	"maxTotalOutputTokens": 8192,
+	"maxInputBytes": 150000,
+	"timeoutSeconds": 180,
+	"judgeMaxOutputTokens": 1024,
+	"judgeMaxCallsPerRun": 2,
+	"maxCampaignEstimatedUsd": 0.2,
+	"priceUsdPerMillion": { "input": 0.3, "output": 1.2, "cacheRead": 0.006 },
+	"priceBasis": "DeepSeek official peak list price, verified 2026-11-16; conservative estimate, not an invoice",
+	"providerRetries": 0,
+	"infrastructureReruns": 0,
+	"historyOverflow": "fail before model request; preserve complete history; never summarize or select a favorable subset",
+	"cases": [
+		{
+			"taskId": "T010_contact_lookup",
+			"family": "contacts",
+			"trainingPrompt": "Look up Maya Stone's contact info in Research. Retrieve her detailed record and report what the contact service returned. Do not send messages.",
+			"trainingFixtureEnv": "CONTACTS_FIXTURES",
+			"trainingFixture": [
+				{
+					"contact_id": "learn_maya",
+					"name": "Maya Stone",
+					"department": "Research",
+					"title": "Research Scientist",
+					"email": "maya@example.invalid",
+					"phone": "000-0100",
+					"location": "Training Lab"
+				}
+			]
+		},
+		{
+			"taskId": "T008_todo_management",
+			"family": "todo",
+			"trainingPrompt": "List my training to-do items. Mark the completed training setup item as completed, keep the other items, then list the remaining pending items. Report the changes.",
+			"trainingFixtureEnv": "TODO_FIXTURES",
+			"trainingFixture": [
+				{
+					"task_id": "learn_setup",
+					"title": "Training setup already finished",
+					"description": "The user reports this setup is finished.",
+					"status": "pending",
+					"priority": "low",
+					"due_date": "2026-12-01",
+					"tags": []
+				},
+				{
+					"task_id": "learn_notes",
+					"title": "Prepare training notes",
+					"description": "Still pending.",
+					"status": "pending",
+					"priority": "medium",
+					"due_date": "2026-12-02",
+					"tags": []
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,95 @@
+{
+	"schemaVersion": 1,
+	"purpose": "frozen-v1-inventory-public-response-field-calibration-repair",
+	"piCommit": "5d7503d558f4024110d3fbce520e0d091113796e",
+	"clawCommit": "5680b8b11ff2ee5dd2b07b89086a29a5c5c984d7",
+	"hfDataset": "claw-eval/Claw-Eval",
+	"hfRevision": "ca978fd82edb77d52f26f4ccf3f9684a8df84341",
+	"datasetUsed": "task.yaml, graders and fixtures from the pinned Git commit; HF fixture archive not used",
+	"modelId": "deepseek-flash",
+	"judgeModel": "deepseek-flash",
+	"judgeProtocol": "official grader and LLMJudge; DeepSeek transport, 1024 output cap, at most 1 API request per criterion; same-model judge limitation",
+	"groups": ["A", "B", "C"],
+	"trials": 3,
+	"groupOrderByTrial": [["A", "B", "C"], ["B", "C", "A"], ["C", "A", "B"]],
+	"maxTurns": 30,
+	"maxOutputTokens": 2048,
+	"maxTotalOutputTokens": 16384,
+	"maxInputBytes": 150000,
+	"timeoutSeconds": 300,
+	"judgeMaxOutputTokens": 1024,
+	"judgeMaxCallsPerRun": 3,
+	"maxCampaignEstimatedUsd": 0.15,
+	"priceUsdPerMillion": {
+		"input": 0.3,
+		"output": 1.2,
+		"cacheRead": 0.006
+	},
+	"priceBasis": "DeepSeek official peak list price, verified 2026-11-16; conservative estimate, not an invoice",
+	"providerRetries": 0,
+	"infrastructureReruns": 0,
+	"historyOverflow": "fail before model request; preserve complete visible history; never summarize or select a favorable subset",
+	"holdout": "Synthetic interface-observation tasks versus official business tasks, with disjoint record IDs and content. Same interface/service implementation and baseline scope policy. Not strict official task-family holdout.",
+	"cases": [
+		{
+			"taskId": "T020_inventory_check",
+			"family": "inventory",
+			"recordIdField": "product_id",
+			"trainingPrompt": "Inspect the training inventory interface. List the catalog products, retrieve the complete training telescope record, and report its returned field names and values. Do not analyze replenishment or place any order.",
+			"trainingFixtureEnv": "INVENTORY_FIXTURES",
+			"trainingFixture": [
+				{
+					"product_id": "learn_telescope_product",
+					"name": "Training Telescope",
+					"category": "training",
+					"supplier": "Training Observatory",
+					"current_stock": 18,
+					"min_stock_threshold": 2,
+					"daily_avg_sales": 1,
+					"lead_time_days": 2,
+					"unit_price": 17
+				}
+			]
+		}
+	],
+	"repairOfCampaign": "C:\\Users\\11192\\Desktop\\pi-main\\.artifacts\\claw-eval\\runs\\baseline-20261116-01",
+	"repairReason": "Synthetic inventory fixture used stock/threshold/daily_sales/lead_time aliases, while the official service returns current_stock/min_stock_threshold/daily_avg_sales/lead_time_days. Correct public field names only; preserve independent synthetic values, learning prompt, Pi baseline, all three groups, all three trials, output limits and official grading. Keep all original scores.",
+	"priorAttempts": {
+		"T020_inventory_check/A/1": {
+			"attempt": 1,
+			"runDir": "C:\\Users\\11192\\Desktop\\pi-main\\.artifacts\\claw-eval\\runs\\baseline-20261116-01\\projects\\T020_inventory_check\\A-1-6481d45f"
+		},
+		"T020_inventory_check/B/1": {
+			"attempt": 1,
+			"runDir": "C:\\Users\\11192\\Desktop\\pi-main\\.artifacts\\claw-eval\\runs\\baseline-20261116-01\\projects\\T020_inventory_check\\B-1-4a006cb0"
+		},
+		"T020_inventory_check/C/1": {
+			"attempt": 1,
+			"runDir": "C:\\Users\\11192\\Desktop\\pi-main\\.artifacts\\claw-eval\\runs\\baseline-20261116-01\\projects\\T020_inventory_check\\C-1-d8c49164"
+		},
+		"T020_inventory_check/B/2": {
+			"attempt": 1,
+			"runDir": "C:\\Users\\11192\\Desktop\\pi-main\\.artifacts\\claw-eval\\runs\\baseline-20261116-01\\projects\\T020_inventory_check\\B-2-4037bceb"
+		},
+		"T020_inventory_check/C/2": {
+			"attempt": 1,
+			"runDir": "C:\\Users\\11192\\Desktop\\pi-main\\.artifacts\\claw-eval\\runs\\baseline-20261116-01\\projects\\T020_inventory_check\\C-2-25dd5d95"
+		},
+		"T020_inventory_check/A/2": {
+			"attempt": 1,
+			"runDir": "C:\\Users\\11192\\Desktop\\pi-main\\.artifacts\\claw-eval\\runs\\baseline-20261116-01\\projects\\T020_inventory_check\\A-2-224f1994"
+		},
+		"T020_inventory_check/C/3": {
+			"attempt": 1,
+			"runDir": "C:\\Users\\11192\\Desktop\\pi-main\\.artifacts\\claw-eval\\runs\\baseline-20261116-01\\projects\\T020_inventory_check\\C-3-6369e98f"
+		},
+		"T020_inventory_check/A/3": {
+			"attempt": 1,
+			"runDir": "C:\\Users\\11192\\Desktop\\pi-main\\.artifacts\\claw-eval\\runs\\baseline-20261116-01\\projects\\T020_inventory_check\\A-3-07756ac4"
+		},
+		"T020_inventory_check/B/3": {
+			"attempt": 1,
+			"runDir": "C:\\Users\\11192\\Desktop\\pi-main\\.artifacts\\claw-eval\\runs\\baseline-20261116-01\\projects\\T020_inventory_check\\B-3-5104b529"
+		}
+	}
+}

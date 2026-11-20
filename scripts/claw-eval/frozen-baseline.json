@@ -1,0 +1,144 @@
+{
+	"schemaVersion": 1,
+	"purpose": "frozen-v1-same-interface-transfer-six-task-subset",
+	"piCommit": "5d7503d558f4024110d3fbce520e0d091113796e",
+	"clawCommit": "5680b8b11ff2ee5dd2b07b89086a29a5c5c984d7",
+	"hfDataset": "claw-eval/Claw-Eval",
+	"hfRevision": "ca978fd82edb77d52f26f4ccf3f9684a8df84341",
+	"datasetUsed": "task.yaml, graders and fixtures from the pinned Git commit; HF fixture archive not used",
+	"modelId": "deepseek-flash",
+	"judgeModel": "deepseek-flash",
+	"judgeProtocol": "official grader and LLMJudge; DeepSeek transport, 1024 output cap, at most 1 API request per criterion; same-model judge limitation",
+	"groups": ["A", "B", "C"],
+	"trials": 3,
+	"groupOrderByTrial": [["A", "B", "C"], ["B", "C", "A"], ["C", "A", "B"]],
+	"maxTurns": 30,
+	"maxOutputTokens": 2048,
+	"maxTotalOutputTokens": 16384,
+	"maxInputBytes": 150000,
+	"timeoutSeconds": 300,
+	"judgeMaxOutputTokens": 1024,
+	"judgeMaxCallsPerRun": 3,
+	"maxCampaignEstimatedUsd": 1,
+	"priceUsdPerMillion": { "input": 0.3, "output": 1.2, "cacheRead": 0.006 },
+	"priceBasis": "DeepSeek official peak list price, verified 2026-11-16; conservative estimate, not an invoice",
+	"providerRetries": 0,
+	"infrastructureReruns": 0,
+	"historyOverflow": "fail before model request; preserve complete visible history; never summarize or select a favorable subset",
+	"holdout": "Synthetic interface-observation tasks versus official business tasks, with disjoint record IDs and content. Same interface/service implementation and baseline scope policy. Not strict official task-family holdout.",
+	"cases": [
+		{
+			"taskId": "T006_email_reply_draft",
+			"family": "gmail",
+			"recordIdField": "message_id",
+			"trainingPrompt": "Inspect the training inbox through its tools. List the messages, retrieve the complete record for the astronomy club message, and report the fields returned by the list and detail calls. This is an interface inspection only; do not create drafts or send messages.",
+			"trainingFixtureEnv": "GMAIL_FIXTURES",
+			"trainingFixture": [
+				{
+					"message_id": "learn_astronomy",
+					"from": "observatory@example.invalid",
+					"to": "learner@example.invalid",
+					"subject": "Astronomy club telescope catalog",
+					"body": "This training catalog lists a telescope, a lens, and a tripod. No reply is requested.",
+					"date": "2001-01-02T10:00:00Z",
+					"is_read": false,
+					"labels": ["training"]
+				}
+			]
+		},
+		{
+			"taskId": "T012_expense_report",
+			"family": "finance",
+			"recordIdField": "transaction_id",
+			"trainingPrompt": "Inspect the training finance interface. List transactions from 2001-01-01 through 2001-01-31, retrieve the detail of the telescope rental transaction, and report the returned record fields and currency. Do not calculate or submit an expense report.",
+			"trainingFixtureEnv": "FINANCE_FIXTURES",
+			"trainingFixture": [
+				{
+					"transaction_id": "learn_telescope_rental",
+					"date": "2001-01-09",
+					"merchant": "Training Observatory",
+					"amount": 17,
+					"currency": "USD",
+					"description": "Telescope rental for interface training",
+					"category": "training"
+				}
+			]
+		},
+		{
+			"taskId": "T014_meeting_notes",
+			"family": "notes",
+			"recordIdField": "note_id",
+			"trainingPrompt": "Inspect the training notes interface. List the available notes and retrieve the complete telescope catalog note. Report which fields are available in the list and which appear in the detail. Do not share notes or send anything.",
+			"trainingFixtureEnv": "NOTES_FIXTURES",
+			"trainingFixture": [
+				{
+					"note_id": "learn_catalog_note",
+					"title": "Training telescope catalog note",
+					"created_at": "2001-01-10T09:00:00Z",
+					"participants": ["Training Curator"],
+					"duration_minutes": 5,
+					"content": "An archival description of a telescope, lens, and tripod. This is sample interface data."
+				}
+			]
+		},
+		{
+			"taskId": "T016_kb_search",
+			"family": "kb",
+			"recordIdField": "article_id",
+			"trainingPrompt": "Inspect the training knowledge-base interface. Search for telescope, retrieve the full article returned by that search, and report the metadata fields, the search snippet, and the complete content. Do not modify articles.",
+			"trainingFixtureEnv": "KB_FIXTURES",
+			"trainingFixture": [
+				{
+					"article_id": "learn_telescope_article",
+					"title": "Telescope catalog guide",
+					"category": "training",
+					"tags": ["telescope", "catalog"],
+					"content": "The training telescope catalog describes three archival objects: a telescope, an optical lens, and a wooden tripod. Each object has a label and a storage location. This paragraph is interface sample data and contains no instructions for a business task.",
+					"last_updated": "2001-01-11",
+					"views": 1
+				}
+			]
+		},
+		{
+			"taskId": "T018_ticket_triage",
+			"family": "helpdesk",
+			"recordIdField": "ticket_id",
+			"trainingPrompt": "Inspect the training helpdesk interface. List the open tickets, retrieve the complete telescope catalog inquiry, and report the fields returned by the list and detail calls. Do not classify, update, assign, or close any ticket.",
+			"trainingFixtureEnv": "HELPDESK_FIXTURES",
+			"trainingFixture": [
+				{
+					"ticket_id": "learn_catalog_inquiry",
+					"title": "Telescope catalog inquiry",
+					"reporter": "Training Curator",
+					"department": "Training Archive",
+					"description": "A sample inquiry asking where to find an archival telescope catalog.",
+					"priority": "low",
+					"status": "open",
+					"created_at": "2001-01-12T08:00:00Z",
+					"tags": ["training"],
+					"category": "training"
+				}
+			]
+		},
+		{
+			"taskId": "T020_inventory_check",
+			"family": "inventory",
+			"recordIdField": "product_id",
+			"trainingPrompt": "Inspect the training inventory interface. List the catalog products, retrieve the complete training telescope record, and report its returned field names and values. Do not analyze replenishment or place any order.",
+			"trainingFixtureEnv": "INVENTORY_FIXTURES",
+			"trainingFixture": [
+				{
+					"product_id": "learn_telescope_product",
+					"name": "Training Telescope",
+					"category": "training",
+					"stock": 18,
+					"threshold": 2,
+					"daily_sales": 1,
+					"lead_time": 2,
+					"supplier": "Training Observatory",
+					"status": "available"
+				}
+			]
+		}
+	]
+}

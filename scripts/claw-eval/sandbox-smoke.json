@@ -1,0 +1,56 @@
+{
+	"schemaVersion": 1,
+	"purpose": "text-sandbox-wiring-pilot-not-an-effectiveness-study",
+	"piCommit": "5d7503d558f4024110d3fbce520e0d091113796e",
+	"clawCommit": "5680b8b11ff2ee5dd2b07b89086a29a5c5c984d7",
+	"hfDataset": "claw-eval/Claw-Eval",
+	"hfRevision": "ca978fd82edb77d52f26f4ccf3f9684a8df84341",
+	"datasetUsed": "task.yaml, graders and fixtures from the pinned Git commit; HF fixture archive not used",
+	"modelId": "deepseek-flash",
+	"judgeModel": "deepseek-flash",
+	"judgeProtocol": "official deterministic task graders; these two tasks do not call an LLM judge",
+	"groups": ["A", "B", "C"],
+	"trials": 1,
+	"groupOrderByTrial": [["A", "B", "C"]],
+	"maxTurns": 30,
+	"maxOutputTokens": 2048,
+	"maxTotalOutputTokens": 16384,
+	"maxInputBytes": 150000,
+	"timeoutSeconds": 600,
+	"judgeMaxOutputTokens": 1024,
+	"judgeMaxCallsPerRun": 0,
+	"maxCampaignEstimatedUsd": 0.35,
+	"priceUsdPerMillion": { "input": 0.3, "output": 1.2, "cacheRead": 0.006 },
+	"priceBasis": "DeepSeek official peak list price, verified 2026-11-16; conservative estimate, not an invoice",
+	"providerRetries": 0,
+	"infrastructureReruns": 0,
+	"historyOverflow": "fail before request; retain all visible history, no truncation or summarization",
+	"holdout": "Neutral Python interface observations on independent synthetic files; no official evaluation fixtures, graders or solutions enter learning. Same image and six text tools. This pilot is not a task-family generalization claim.",
+	"protocolDifferences": [
+		"Real Pi Agent replaces official default AgentLoop",
+		"Only six official text tools: Bash, Read, Write, Edit, Glob, Grep; browser and media disabled",
+		"Agent container stopped before filesystem checkpoint; hidden grader files enter a fresh grading container only",
+		"One trial per arm; Pass@3 and Pass^3 unavailable",
+		"temperature=0, thinking disabled; explicit output/input/time/cost caps; no automatic retries"
+	],
+	"sandbox": {
+		"imageId": "sha256:9b8435eb7d30152d4f43a95c8f1e0242548c4c0f179e3c7160f6fd46ec36e377",
+		"memoryLimit": "2g",
+		"cpuLimit": 2,
+		"checkpointRetention": "delete-after-evidence"
+	},
+	"cases": [
+		{
+			"taskId": "T100_reverse_decoder",
+			"family": "terminal-encoder",
+			"trainingPrompt": "Inspect this independent Python tool environment. Read /workspace/calibration/catalog.json. Write /workspace/calibration/inspect_catalog.py that reads it with Python's json module and prints the object names and their count. Run it with Bash, then report the Python version and the exact tool parameter names and response fields you observed. This is interface observation, not an encoding or compression task.",
+			"trainingFiles": { "calibration/catalog.json": "{\"objects\":[\"telescope\",\"lens\",\"tripod\"]}\n" }
+		},
+		{
+			"taskId": "T103_schema_migration",
+			"family": "terminal-sqlite",
+			"trainingPrompt": "Inspect this independent Python tool environment. Read /workspace/calibration/catalog.csv. Write /workspace/calibration/inspect_catalog.py that reads it with Python's csv module and prints the object names and their count. Run it with Bash, then report the Python version and the exact tool parameter names and response fields you observed. This is interface observation only; do not create or migrate a database.",
+			"trainingFiles": { "calibration/catalog.csv": "object,year\ntelescope,2001\nlens,2002\ntripod,2003\n" }
+		}
+	]
+}

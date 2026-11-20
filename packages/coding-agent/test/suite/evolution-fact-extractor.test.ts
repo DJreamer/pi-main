@@ -36,7 +36,7 @@ describe("evolution fact extractor", () => {
 		}
 	});
 
-	async function fixture() {
+	async function fixture(prompt = "Read the current export service limits.") {
 		const root = mkdtempSync(join(tmpdir(), "pi-fact-extractor-"));
 		roots.push(root);
 		const sessionManager = SessionManager.create(root, join(root, "sessions"));
@@ -76,7 +76,7 @@ describe("evolution fact extractor", () => {
 				{ type: "text", text: "已读取服务限制。" },
 			]),
 		]);
-		await sourceHarness.session.prompt("Read the current export service limits.");
+		await sourceHarness.session.prompt(prompt);
 		const summary = sessionManager
 			.getEntries()
 			.findLast((entry) => entry.type === "custom" && entry.customType === "evolution-run");
@@ -191,6 +191,28 @@ describe("evolution fact extractor", () => {
 		expect(f.harness.getPendingResponseCount()).toBe(1);
 		expect(f.harness.eventsOfType("tool_execution_start")).toHaveLength(0);
 		expect(listEvolutionFacts(f.scope).map((record) => record.fact)).toEqual([f.fact]);
+		expect(JSON.parse(readFileSync(resultFile, "utf8"))).toEqual(result);
+		expect(readFileSync(f.source.sessionFile, "utf8")).toBe(original);
+	});
+
+	it("extracts from a complete source larger than 60000 characters without truncation", async () => {
+		const prompt = `Read the current export service limits. SOURCE_START${"x".repeat(100_000)}SOURCE_END`;
+		const f = await fixture(prompt);
+		const original = readFileSync(f.source.sessionFile, "utf8");
+		f.harness.setResponses([
+			(context, options) => {
+				expect(JSON.stringify(context).length).toBeGreaterThan(60_000);
+				expect(getMessageText(context.messages[1])).toContain(prompt);
+				expect(options).toMatchObject({ maxTokens: 2048, maxRetries: 0, timeoutMs: 30_000 });
+				return fauxAssistantMessage(factsJson([f.fact]));
+			},
+			fauxAssistantMessage(none),
+		]);
+		const { result, resultFile } = await extractEvolutionFacts(f.options);
+		expect(result).toMatchObject({ status: "saved", savedFacts: [{ record: { fact: f.fact } }] });
+		expect(result.budget).not.toHaveProperty("maxSourceChars");
+		expect(f.harness.faux.state.callCount).toBe(1);
+		expect(f.harness.getPendingResponseCount()).toBe(1);
 		expect(JSON.parse(readFileSync(resultFile, "utf8"))).toEqual(result);
 		expect(readFileSync(f.source.sessionFile, "utf8")).toBe(original);
 	});

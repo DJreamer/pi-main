@@ -35,6 +35,8 @@ export function readEvolutionProject(cwd: string): EvolutionConfiguredProject | 
 		const configFile = join(directory, ".pi", "evolution.json");
 		if (existsSync(configFile)) {
 			const decoded: unknown = JSON.parse(readFileSync(configFile, "utf8"));
+			// Explicit V2 projects are owned by the versioned extension, never initialized as V1.
+			if (Check(Type.Object({ version: Type.Literal(2) }), decoded)) return null;
 			// Project-file boundary: model credentials and arbitrary executable configuration are never accepted here.
 			if (!Check(evolutionProjectConfigSchema, decoded) || decoded.environment !== decoded.environment.trim())
 				throw new Error("Invalid .pi/evolution.json configuration.");

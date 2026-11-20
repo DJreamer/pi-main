@@ -1,0 +1,13 @@
+{
+	"$schema": "https://biomejs.dev/schemas/2.3.5/schema.json",
+	"root": false,
+	"formatter": { "indentStyle": "tab", "indentWidth": 3, "lineWidth": 120 },
+	"linter": {
+		"rules": {
+			"recommended": true,
+			"style": { "noNonNullAssertion": "off", "useConst": "error", "useNodejsImportProtocol": "off" },
+			"suspicious": { "noControlCharactersInRegex": "off", "noEmptyInterface": "off" }
+		}
+	},
+	"files": { "includes": ["**/*.ts", "**/*.json"] }
+}

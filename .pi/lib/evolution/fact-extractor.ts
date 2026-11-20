@@ -32,7 +32,6 @@ export const evolutionFactExtractionBudget = {
 	timeoutMs: 30_000,
 	maxProviderRetries: 0,
 	thinkingLevel: "off",
-	maxSourceChars: 60_000,
 } as const;
 
 export interface EvolutionFactExtractionOptions {
@@ -106,8 +105,6 @@ export async function extractEvolutionFacts(
 	let outcome: ExtractionOutcome;
 	try {
 		options.signal?.throwIfAborted();
-		if (JSON.stringify(context).length > evolutionFactExtractionBudget.maxSourceChars)
-			throw new Error("The complete learning source exceeds the input budget.");
 		const timeoutSignal = AbortSignal.timeout(evolutionFactExtractionBudget.timeoutMs);
 		response = await options.modelRuntime.completeSimple(options.model, context, {
 			maxTokens: evolutionFactExtractionBudget.maxOutputTokens,

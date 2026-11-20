@@ -1,5 +1,11 @@
 # Development Rules
 
+## Project Evolution Defaults
+
+- 本项目默认使用自进化 V2；V1 已废弃，普通 Pi 不得自动回落到 V1。
+- 用户已授权的自进化新增配置和行为改动，交付时直接同步到当前项目配置并启用，不再重复询问是否开启。
+- 保留 V1 原生来源、数据和历史评测证据；不自动迁移或删除旧记忆，不改写旧实验。功能测试、Docker、真实 Agent 接线与付费评测仍由用户执行，代码方负责实现和静态检查。
+
 ## Conversational Style
 
 - Keep answers short and concise

@@ -1,0 +1,5 @@
+{
+  "configFile": "C:\\Users\\11192\\Desktop\\pi-main\\.pi\\evolution.json",
+  "bytes": "{\n  \"version\": 1,\n  \"enabled\": true,\n  \"environment\": \"local-workspace\",\n  \"learningModel\": \"current\"\n}\n",
+  "savedAt": "2026-11-18T05:25:30.568Z"
+}

@@ -1,0 +1,7 @@
+# 本机试跑实际使用的直接依赖；完整已解析版本记录见每次 versions.json。
+pydantic==2.13.3
+PyYAML==6.0.2
+openai==1.109.1
+httpx==0.28.1
+fastapi==0.136.1
+uvicorn==0.46.0
