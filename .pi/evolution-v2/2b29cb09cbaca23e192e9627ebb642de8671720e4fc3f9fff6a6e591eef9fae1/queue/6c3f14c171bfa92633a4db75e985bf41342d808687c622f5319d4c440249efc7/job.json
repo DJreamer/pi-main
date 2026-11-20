@@ -1,0 +1,44 @@
+{
+  "version": 2,
+  "scope": {
+    "projectRoot": "C:\\Users\\11192\\Desktop\\pi-main",
+    "providerId": "pi-tools",
+    "serviceId": "local-workspace",
+    "interfaceVersion": "tools-v2:38a76080d9af86c0b43881c34c55549bc8c713852731ac40f52654458b75a7fe"
+  },
+  "source": {
+    "sessionId": "01a1f75e-2ed8-70fe-8cfd-34c6acc5cdc8",
+    "sessionFile": "C:\\Users\\11192\\.pi\\agent\\sessions\\--C--Users-11192-Desktop-pi-main--\\2026-11-20T05-11-47-161Z_01a1f75e-2ed8-70fe-8cfd-34c6acc5cdc8.jsonl",
+    "beforeRunEntryId": "2d339cfd",
+    "sourceSummaryEntryId": "37e0cca5"
+  },
+  "sourceDigest": "700a37954a41a4fec8ac587bbeb3836c82ac219ac1b839947eaac416abc4ce1b",
+  "model": {
+    "provider": "deepseek",
+    "id": "deepseek-flash",
+    "api": "openai-completions",
+    "baseUrl": "https://api.deepseek.com"
+  },
+  "toolNames": [
+    "bash",
+    "codemode",
+    "edit",
+    "evolution_memory_search",
+    "evolution_memory_view",
+    "evolution_skill_view",
+    "evolution_skills_list",
+    "find",
+    "grep",
+    "ls",
+    "powershell",
+    "read",
+    "tool_search",
+    "write"
+  ],
+  "workflow": "review-select-check-v1",
+  "retrievalHash": "374953560b752acf8a24812b60ed42e547685fc337793115785791cc5aaa6e0c",
+  "retryOf": null,
+  "id": "6c3f14c171bfa92633a4db75e985bf41342d808687c622f5319d4c440249efc7",
+  "createdAt": "2026-11-20T05:13:31.352Z",
+  "retryReason": null
+}
