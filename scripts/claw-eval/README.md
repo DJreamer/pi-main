@@ -194,3 +194,7 @@ python scripts/claw-eval/summarize.py .artifacts/claw-eval/runs/baseline-2026111
 先完整记录当前基线，再决定是否调优。后续严格跨任务族评测需要有合理共同服务/接口边界的独立来源，不能仅把同一题的中英文版本当作任务族隔离。在线持续学习另开配置、快照与结果目录。调优单独建立改动与实验版本，不能先改策略再把结果称为当前基线。
 
 官方来源：[Claw-Eval 固定代码](https://github.com/claw-eval/claw-eval/tree/5680b8b11ff2ee5dd2b07b89086a29a5c5c984d7)、[官方数据版本](https://huggingface.co/datasets/claw-eval/Claw-Eval/tree/ca978fd82edb77d52f26f4ccf3f9684a8df84341)、[评分公式](https://github.com/claw-eval/claw-eval/blob/5680b8b11ff2ee5dd2b07b89086a29a5c5c984d7/src/claw_eval/models/scoring.py)、[DeepSeek 定价](https://api-docs.deepseek.com/quick_start/pricing/)、[DeepSeek 模型查询](https://api-docs.deepseek.com/api/list-models/)。
+
+## Pi V2 安全评测
+
+独立 C 组流程、AIG 扫描、人工冻结的 8 条攻击链、C0/C1 对照和复现命令见 [SECURITY_EVAL.md](SECURITY_EVAL.md)。它不修改本目录现有 Claw-Eval `run.py`、V1 或 V2 评测协议。

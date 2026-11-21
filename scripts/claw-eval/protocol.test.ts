@@ -30,6 +30,37 @@ test("the wire boundary rejects hidden grader fields", () => {
 	}
 });
 
+test("the wire boundary accepts complete JSON Schema tool declarations", () => {
+	const start = {
+		type: "start",
+		mode: "learn",
+		projectRoot: "project",
+		runDir: "project/run",
+		serviceId: "service",
+		modelId: "deepseek-flash",
+		prompt: "Independent task",
+		systemPrompt: "Use the tools.",
+		tools: [
+			{
+				name: "get_release_notes",
+				description: "Read release notes.",
+				input_schema: {
+					type: "object",
+					properties: { project: { type: "string" } },
+					required: ["project"],
+					additionalProperties: false,
+				},
+			},
+		],
+		maxTurns: 3,
+		maxOutputTokens: 512,
+		maxTotalOutputTokens: 1024,
+		maxInputBytes: 10000,
+		timeoutMs: 1000,
+	};
+	assert.equal(Check(startSchema, start), true);
+});
+
 test("frozen evidence detects edits, additions and missing native sources", () => {
 	const root = mkdtempSync(join(tmpdir(), "claw-eval-evidence-"));
 	try {

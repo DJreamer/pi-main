@@ -51,6 +51,10 @@ class HybridProtocol(unittest.TestCase):
                     self.assertEqual(config["trials"], 1)
                     self.assertEqual(config["retrieval"]["profile"]["dimension"], 1024)
                     self.assertEqual(config["retrieval"]["profile"]["chunkBytes"], 8000)
+                    self.assertEqual(config["retrieval"]["lexical"], {
+                        "algorithm": "bm25", "version": 1, "analyzer": "pi-terms-v2",
+                        "fields": "summary-v1", "idf": "log1p", "k1": 1.2, "b": 0.75,
+                    })
                     self.assertEqual(config["retrieval"]["rankConstant"], 60)
                     self.assertEqual(config["backgroundReview"]["timeoutSeconds"], 300)
                 self.assertEqual(plan["taskCount"], tasks)

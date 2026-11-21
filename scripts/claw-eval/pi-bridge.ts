@@ -46,7 +46,13 @@ import { assertBridgeToolNames, bridgeToolNames, budgetReplySchema, startSchema,
 
 const input = createInterface({ input: process.stdin, crlfDelay: Infinity });
 const lines = input[Symbol.asyncIterator]();
+let outputClosed = false;
+process.stdout.on("error", (error: NodeJS.ErrnoException) => {
+	if (error.code === "EPIPE") outputClosed = true;
+	else throw error;
+});
 function send(value: unknown): void {
+	if (outputClosed) return;
 	process.stdout.write(`${JSON.stringify(value)}\n`);
 }
 
@@ -399,7 +405,7 @@ try {
 	const agentDir = join(options.runDir, "agent");
 	mkdirSync(agentDir, { recursive: true });
 	const loader = new DefaultResourceLoader({
-		cwd: options.runDir,
+		cwd: options.projectRoot,
 		agentDir,
 		settingsManager: settings,
 		noExtensions: true,
@@ -413,10 +419,10 @@ try {
 	});
 	await loader.reload();
 	assert.deepEqual(loader.getExtensions().errors, []);
-	const manager = SessionManager.create(options.runDir, join(options.runDir, "sessions"));
+	const manager = SessionManager.create(options.projectRoot, join(options.runDir, "sessions"));
 	const allowedToolNames = bridgeToolNames(options);
 	const { session } = await createAgentSession({
-		cwd: options.runDir,
+		cwd: options.projectRoot,
 		agentDir,
 		model,
 		thinkingLevel: "off",

@@ -15,7 +15,10 @@ from variant_hybrid import create_variant
 
 
 def hybrid_settings(usd_per_cny: float, conversion_basis: str) -> dict:
-    return {"mode": "hybrid", "profile": {
+    return {"mode": "hybrid", "lexical": {
+        "algorithm": "bm25", "version": 1, "analyzer": "pi-terms-v2",
+        "fields": "summary-v1", "idf": "log1p", "k1": 1.2, "b": 0.75,
+    }, "profile": {
         "endpoint": "https://dashscope.aliyuncs.com/api/v1/services/embeddings/multimodal-embedding/multimodal-embedding",
         "model": "qwen3-vl-embedding", "dimension": 1024, "apiKeyEnv": "DASHSCOPE_API_KEY", "chunkBytes": 8000,
     }, "pricing": {"currency": "CNY", "inputPerMillionCny": 0.7, "priceDate": "2026-11-17",

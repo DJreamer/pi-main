@@ -10,6 +10,8 @@ import { readSchemas } from "../../.pi/lib/evolution-v2/recall.ts";
 import { reviewedWorkflow } from "../../.pi/lib/evolution-v2/types.ts";
 
 const text = Type.String({ minLength: 1 });
+const toolInputSchema = Type.Object({ type: Type.Literal("object") }, { additionalProperties: true });
+
 export const startSchema = Type.Object(
 	{
 		type: Type.Literal("start"),
@@ -27,7 +29,7 @@ export const startSchema = Type.Object(
 			Type.Object({
 				name: text,
 				description: Type.String(),
-				input_schema: Type.Object({ type: Type.Literal("object") }),
+				input_schema: toolInputSchema,
 			}),
 		),
 		maxTurns: Type.Integer({ minimum: 1, maximum: 30 }),
