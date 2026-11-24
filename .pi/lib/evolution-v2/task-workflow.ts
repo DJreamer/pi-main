@@ -6,7 +6,7 @@ import type { SessionEntry } from "@earendil-works/pi-coding-agent";
 import { type Static, Type } from "typebox";
 import { Check } from "typebox/value";
 import { evolutionDigest } from "../evolution/storage.ts";
-import { decisionContext, decisionValue, deliverySchema, selectionSchema } from "./decisions.ts";
+import { decisionContext, decisionValue, deliverySchema, InvalidDecisionError, selectionSchema } from "./decisions.ts";
 import { executeRead, type ReaderContext, type RecallResult } from "./recall.ts";
 import { experienceFiles, readSnapshotExperience } from "./store.ts";
 
@@ -204,24 +204,57 @@ export class TaskWorkflow {
 		this.checked = true;
 		const data = currentEvidence(branch, this.before);
 		const name = "check_task_delivery";
+		const instruction =
+			"逐项对照本次公开要求、本次工具返回或产物和拟交付回答。缺少可补查的证据写 gap，无法核实写 unknown。不要为凑数执行操作。skills 是唯一技能来源；matches 仅列确切对应，skillId 必须来自 skills，instruction 必须是对应已加载技能原文的非空逐字连续片段。skills 为空时 matches 必须为空，不得把 task 或其他输入当作 instruction。quote 逐字取自 JSON 参数、实际返回或回答；entryId 用本次调用 id 或回答 entryId。记录已成功且有副作用的调用 id。对应仅是观察，不能证明因果。不要添加 schema 未列出的字段。";
+		const decisionData = {
+			task: this.prompt,
+			...data,
+			skills: [...this.skills].map(([id, content]) => ({ id, content })),
+		};
 		const context = decisionContext(
 			name,
 			deliverySchema,
-			"逐项对照本次公开要求、本次工具返回或产物和拟交付回答。缺少可补查的证据写 gap，无法核实写 unknown。不要为凑数执行操作。matches 仅列确切对应：instruction 逐字取自已加载技能，quote 逐字取自 JSON 参数、实际返回或回答；entryId 用本次调用 id 或回答 entryId。记录已成功且有副作用的调用 id。对应仅是观察，不能证明因果。",
-			{
-				task: this.prompt,
-				...data,
-				skills: [...this.skills].map(([id, content]) => ({ id, content })),
-			},
+			instruction,
+			decisionData,
 		);
 		const response = await this.decide("delivery_check", context);
-		this.audit("check-response", { context, response });
-		const check = decisionValue(response, name, deliverySchema);
-		this.matches = check.matches;
+		this.audit("check-response", { attempt: 1, context, response });
+		let check: Static<typeof deliverySchema>;
+		try {
+			check = decisionValue(response, name, deliverySchema);
+		} catch (error) {
+			if (!(error instanceof InvalidDecisionError)) throw error;
+			this.audit("check-invalid-response", { attempt: 1, context, response, reason: error.message });
+			const retryContext = decisionContext(
+				name,
+				deliverySchema,
+				`${instruction}\n上一次结构化输出无效（${error.message}）。这是唯一一次只读重试。请基于同一批证据重新评审并完整返回结果，只修复结构。顶层仅使用 checks、matches、completedWriteIds；check 对象仅使用 requirement、status、finding；match 对象仅使用 skillId、instruction、entryId、field、quote。不要添加额外字段，例如 note。skills 为空时 matches 必须为空。`,
+				decisionData,
+			);
+			const retryResponse = await this.decide("delivery_check", retryContext);
+			this.audit("check-response", { attempt: 2, context: retryContext, response: retryResponse });
+			try {
+				check = decisionValue(retryResponse, name, deliverySchema);
+			} catch (retryError) {
+				if (retryError instanceof InvalidDecisionError)
+					this.audit("check-invalid-response", {
+						attempt: 2,
+						context: retryContext,
+						response: retryResponse,
+						reason: retryError.message,
+					});
+				throw retryError;
+			}
+		}
+		const matches = check.matches.filter((match) => {
+			const skill = this.skills.get(match.skillId);
+			return Boolean(skill && match.instruction.trim().length > 0 && skill.includes(match.instruction));
+		});
+		this.matches = matches;
 		for (const call of data.calls) {
 			if (call.isError === false && check.completedWriteIds.includes(call.id)) this.completedWrites.push(call);
 		}
-		this.audit("check", check);
+		this.audit("check", { ...check, matches });
 		return check.checks
 			.filter((item) => item.status === "gap")
 			.map((item) => `${item.requirement} — ${item.finding}`);

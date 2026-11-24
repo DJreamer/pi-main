@@ -15,7 +15,7 @@ FILES = (*V2_FILES, "packages/coding-agent/test/suite/evolution-v2-hybrid.test.t
     "docs/superpowers/specs/2026-11-17-evolution-v2-hybrid-retrieval-design.md",
     "docs/superpowers/plans/2026-11-17-evolution-v2-hybrid-retrieval.md",
     *(".pi/lib/evolution-v2/" + name for name in (
-        "embedding-types.ts", "embedding-client.ts", "embedding-journal.ts",
+        "decisions.ts", "task-workflow.ts", "embedding-types.ts", "embedding-client.ts", "embedding-journal.ts",
         "vector-index.ts", "hybrid-retrieval.ts",
     )))
 

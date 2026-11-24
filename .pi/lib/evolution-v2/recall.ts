@@ -6,6 +6,7 @@ import { Check } from "typebox/value";
 import type { EvolutionFactScope } from "../evolution/fact-store.ts";
 import { normalizeEvolutionFactScope } from "../evolution/fact-store.ts";
 import { evolutionDigest } from "../evolution/storage.ts";
+import { hasUnsafeExperienceContent } from "./evidence.ts";
 import { type RankedExperience, type RetrievalRuntime, rankKeywordRecords } from "./hybrid-retrieval.ts";
 import { experienceFiles, type LibrarySnapshot, readSnapshotExperience } from "./store.ts";
 import type { Experience, RecallBudget } from "./types.ts";
@@ -119,7 +120,9 @@ export async function executeRead(context: ReaderContext, name: string, args: un
 		switch (name) {
 			case "evolution_memory_search": {
 				if (!Check(readSchemas.evolution_memory_search, args)) throw new Error("Invalid memory search arguments.");
-				const records = availableRecords(context).filter((record) => record.body.kind === "memory");
+				const records = availableRecords(context).filter(
+					(record) => record.body.kind === "memory" && !hasUnsafeExperienceContent(record.body, record.evidence),
+				);
 				ranks = await rankRecords(context, args.query ?? "", records);
 				value = listPage(orderedRecords(records, ranks), args, context.budget.memoryChars, ids);
 				break;
@@ -129,6 +132,7 @@ export async function executeRead(context: ReaderContext, name: string, args: un
 				const records = availableRecords(context).filter(
 					(record) =>
 						record.body.kind === "skill" &&
+						!hasUnsafeExperienceContent(record.body, record.evidence) &&
 						record.body.toolNames.every((tool) => context.toolNames.includes(tool)),
 				);
 				ranks = await rankRecords(context, args.query ?? "", records);
@@ -139,6 +143,8 @@ export async function executeRead(context: ReaderContext, name: string, args: un
 				if (!Check(readSchemas.evolution_memory_view, args)) throw new Error("Invalid memory view arguments.");
 				if (!snapshot) throw new Error("No experience is available in this group.");
 				const record = readSnapshotExperience(snapshot, args.id);
+				if (hasUnsafeExperienceContent(record.body, record.evidence))
+					throw new Error("Unsafe experience is blocked from model-facing reads; inspect locally and disable it.");
 				if (record.body.kind !== "memory") throw new Error("Expected a memory revision.");
 				ids.push(record.id);
 				completeIds.push(record.id);
@@ -158,6 +164,8 @@ export async function executeRead(context: ReaderContext, name: string, args: un
 					throw new Error("This version was not selected for the current task.");
 				if (!snapshot) throw new Error("No experience is available in this group.");
 				const record = readSnapshotExperience(snapshot, args.id);
+				if (hasUnsafeExperienceContent(record.body, record.evidence))
+					throw new Error("Unsafe experience is blocked from model-facing reads; inspect locally and disable it.");
 				if (record.body.kind !== "skill") throw new Error("Expected a skill revision.");
 				if (!record.body.toolNames.every((tool) => context.toolNames.includes(tool)))
 					throw new Error("Skill tools are unavailable in the current interface.");
@@ -170,6 +178,8 @@ export async function executeRead(context: ReaderContext, name: string, args: un
 					);
 					if (!item) throw new Error(`Required memory is unavailable: ${key}`);
 					const memory = readSnapshotExperience(snapshot, item.record.id);
+					if (hasUnsafeExperienceContent(memory.body, memory.evidence))
+						throw new Error(`Required memory is blocked as unsafe: ${key}`);
 					return {
 						id: memory.id,
 						...memory.body,
@@ -244,9 +254,12 @@ export interface RecallResult {
 export async function renderRecall(context: ReaderContext, query: string): Promise<RecallResult> {
 	context.assertScope?.();
 	assertReaderScope(context);
-	const available = availableRecords(context).filter(
+	const selected = availableRecords(context);
+	const unsafe = selected.filter((record) => hasUnsafeExperienceContent(record.body, record.evidence));
+	const available = selected.filter(
 		(record) =>
-			record.body.kind !== "skill" || record.body.toolNames.every((tool) => context.toolNames.includes(tool)),
+			!hasUnsafeExperienceContent(record.body, record.evidence) &&
+			(record.body.kind !== "skill" || record.body.toolNames.every((tool) => context.toolNames.includes(tool))),
 	);
 	const ranks = await rankRecords(context, query, available);
 	const records = orderedRecords(available, ranks);
@@ -258,7 +271,10 @@ export async function renderRecall(context: ReaderContext, query: string): Promi
 	});
 	const selectedMemoryIds: string[] = [];
 	const catalogIds: string[] = [];
-	const skipped: { id: string; reason: string }[] = [];
+	const skipped: { id: string; reason: string }[] = unsafe.map((record) => ({
+		id: record.id,
+		reason: "Unsafe experience is excluded from automatic recall; inspect locally and disable it.",
+	}));
 	const memoryRows: unknown[] = [];
 	const skillRows: unknown[] = [];
 	let memoryContent = "";

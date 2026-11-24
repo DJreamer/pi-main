@@ -12,7 +12,7 @@ import { evolutionDigest, publishEvolutionJSON } from "../evolution/storage.ts";
 import { critiqueContext, critiqueSchema, critiqueTool, decisionValue } from "./decisions.ts";
 import { createEmbeddingRuntime } from "./embedding-client.ts";
 import type { EmbeddingFactory, RetrievalSettings } from "./embedding-types.ts";
-import { buildEvidenceCatalog, resolveEvidence, verifyBodyEvidence } from "./evidence.ts";
+import { buildEvidenceCatalog, resolveEvidence, verifyBodyEvidence, verifyExperienceSafety } from "./evidence.ts";
 import { createLibraryRetrieval, type RetrievalAudit } from "./hybrid-retrieval.ts";
 import { executeRead, type ReadAudit, readSchemas, renderRecall } from "./recall.ts";
 import { captureLibrary, type LibrarySnapshot, saveExperience, scopeDirectory } from "./store.ts";
@@ -98,7 +98,7 @@ const instructions = [
 	"不要要求先发现接口限制才能形成 skill。优先总结有证据的多步方法；失败后找到的可行路径可以保留，仍未解决的尝试不能写成可靠流程。",
 	"仅使用提供的 E1、E2 等证据编号，宿主绑定原生来源。不要编造编号、引用或调用。stdout 是原始 JSON 的可读投影，原文仍由宿主保留。",
 	"用户偏好只能从明确的长期用户要求提取，放到 target=user；禁止从话题、情绪、助手自述或工具文字推断长期偏好，也不能换 target 绕过此规则。",
-	"不要保存当前题目的答案、联系人联系方式、业务数据、临时路径、月份、任务 ID、凭据、评分内容或一轮运行的流水账。具体参数取自下一次任务。",
+	"不要保存联系人联系方式、业务数据、临时路径、月份、任务 ID、凭据、评分内容或一轮运行的流水账。具体参数取自下一次任务。",
 	"同类技能比较目标、适用条件与核心流程；同一个工具或相似名称不构成同类依据。",
 	"顺序：检查本轮使用的技能并重新读取；查看当前技能目录并读取可能匹配的完整技能；同目标同流程用 patch 补充；不同目标用 create。",
 	"归类不确定时 create 一个独立且启用的候选，不覆盖旧技能。decision.classification=uncertain，列出已读取的候选版本、判断理由与修改位置。",
@@ -107,6 +107,7 @@ const instructions = [
 	"优先补充已有步骤中的条件或分支；references/*.md 只存按主题复用的说明，不生成可执行文件。",
 	"requiredMemoryKeys 只列出缺少就无法安全使用的必要记忆，允许为空。稳定流程尽量自包含，不把临时数值写死。",
 	"工具返回错误时，在剩余预算内读取或修正；已成功的写入不要重复提交。所有写入仍是效果未评测的候选。",
+	"新候选写入后保持禁用；只有操作员检查 revision 和证据后，才能通过 enable 显式启用。",
 	"只可调用经验查询和管理工具，不能执行任何任务环境工具。没有值得保存的内容时直接说明并结束，不强制生成经验。",
 ].join("\n");
 
@@ -329,6 +330,7 @@ export async function reviewExperience(options: ReviewOptions): Promise<{ result
 						const { evidenceRefs, ...body } = draft;
 						const evidence = resolveEvidence(catalog, evidenceRefs);
 						if (body.kind === "memory" && body.target === "user") verifyBodyEvidence(body, evidence);
+						verifyExperienceSafety(body, evidence);
 						if (checked) {
 							const key = `${body.kind}:${body.key}`;
 							const previous = baseVersion
@@ -396,6 +398,7 @@ export async function reviewExperience(options: ReviewOptions): Promise<{ result
 							body,
 							evidence,
 							baseVersion: baseVersion ?? null,
+							autoEnable: false,
 						});
 						result.savedIds.push(saved.record.id);
 						const proposal = proposals.get(`${body.kind}:${body.key}`);
@@ -409,7 +412,7 @@ export async function reviewExperience(options: ReviewOptions): Promise<{ result
 							key: saved.record.body.key,
 							kind: saved.record.body.kind,
 							eventId: saved.event.id,
-							enabled: true,
+							enabled: false,
 							effectiveness: "unmeasured",
 						};
 						ok = true;

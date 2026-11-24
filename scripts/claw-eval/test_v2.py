@@ -56,12 +56,21 @@ class V2Protocol(unittest.TestCase):
     def test_exact_variant_covers_untracked_v2_sources_and_rejects_hash_changes(self):
         variant = create_variant(run.ROOT)
         self.assertEqual(set(variant["files"]), set(FILES))
-        self.assertIsNone(variant["files"][".pi/lib/evolution-v2/review.ts"]["baseSha256"])
+        self.assertIsNone(
+            variant["files"][".pi/lib/evolution-v2/security-policy.ts"]["baseSha256"]
+        )
+        self.assertIsNone(
+            variant["files"]["packages/coding-agent/test/suite/evolution-v2-security-policy.test.ts"]["baseSha256"]
+        )
         config = prepare_v2.configurations(prepare_v2.DEFAULT_IMAGE)["http"]
-        config.update(evolutionEngine="hermes-v2", experimentProtocol="same-task-10-hermes-v2", coreVariant=variant)
-        # Hybrid adds separately registered modules; the retained keyword protocol must reject this checkout.
-        with self.assertRaisesRegex(RuntimeError, "exact registered file set"):
-            run.verify_versions(config)
+        config.update(
+            evolutionEngine="hermes-v2",
+            experimentProtocol="same-task-10-hermes-v2",
+            piCommit=variant["baseCommit"],
+            coreVariant=variant,
+        )
+        # The exact keyword source manifest must accept its registered files and reject later hash changes.
+        self.assertEqual(run.verify_versions(config)["coreVariant"], variant)
         real_invoke = variant_v2.invoke
         def keyword_layout(root, *args):
             if args[:3] == ("diff", "--name-only", "HEAD"):

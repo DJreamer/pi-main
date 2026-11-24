@@ -7,7 +7,7 @@ import { isDeepStrictEqual } from "node:util";
 import { Check } from "typebox/value";
 import { type EvolutionFactScope, normalizeEvolutionFactScope } from "../evolution/fact-store.ts";
 import { evolutionDigest, publishEvolutionJSON, readEvolutionJSON } from "../evolution/storage.ts";
-import { verifyBodyEvidence, verifyEvidence } from "./evidence.ts";
+import { verifyBodyEvidence, verifyEvidence, verifyExperienceSafety } from "./evidence.ts";
 import {
 	type Experience,
 	type ExperienceBody,
@@ -133,6 +133,8 @@ export function saveExperience(options: {
 	body: ExperienceBody;
 	evidence: StoredEvidence[];
 	baseVersion: string | null;
+	/** Keeps review-generated candidates disabled until an operator enables them. */
+	autoEnable?: boolean;
 }): { record: Experience; event: PolicyEvent } {
 	const state = readLibraryState(options.scope);
 	const existing = state.selections.find((item) => item.kind === options.body.kind && item.key === options.body.key);
@@ -144,6 +146,7 @@ export function saveExperience(options: {
 	const unique = [...new Map(evidence.map((proof) => [evolutionDigest(proof), proof])).values()];
 	verifyEvidence(state.scope, unique);
 	verifyBodyEvidence(options.body, unique);
+	verifyExperienceSafety(options.body, unique);
 	const payload = {
 		version: 2 as const,
 		scope: state.scope,
@@ -163,7 +166,7 @@ export function saveExperience(options: {
 		kind: record.body.kind,
 		key: record.body.key,
 		id: record.id,
-		enabled: true,
+		enabled: options.autoEnable ?? true,
 		controlVersion: existing?.controlVersion ?? "initial",
 	};
 	const event = appendEvent(state, {
@@ -200,6 +203,7 @@ export function selectExperience(
 		enabled: action === "disable" ? false : action === "enable" ? true : (before?.enabled ?? true),
 		controlVersion: randomUUID(),
 	};
+	if (after.enabled) verifyExperienceSafety(record.body, record.evidence);
 	const event = appendEvent(state, {
 		action: action === "select" ? "select" : "enable",
 		kind: after.kind,
@@ -223,7 +227,10 @@ export function rollbackExperience(scope: EvolutionFactScope, id: string, reason
 	const current = state.selections.find((item) => item.kind === target.kind && item.key === target.key) ?? null;
 	if (!isDeepStrictEqual(current, target.after))
 		throw new Error("Later changes prevent rollback of this V2 selection.");
-	if (target.before) readExperience(state.scope, target.before.id);
+	if (target.before) {
+		const previous = readExperience(state.scope, target.before.id);
+		if (target.before.enabled) verifyExperienceSafety(previous.body, previous.evidence);
+	}
 	const event = appendEvent(state, {
 		action: "rollback",
 		kind: target.kind,

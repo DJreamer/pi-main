@@ -285,4 +285,144 @@ describe("explicit skill selection and current-task delivery", () => {
 		});
 		expect(captureLibrary(f.p.scope).items.map((item) => item.record.id)).toEqual([record.id]);
 	});
+	it("audits a delivery response with an extra match field and retries once", async () => {
+		const f = await fixture();
+		const record = f.seed();
+		const errors: string[] = [];
+		const engine = createEvolutionV2Session({
+			resolve: () => ({ scope: f.p.scope, mode: "read", workflow: reviewedWorkflow, recallEnabled: true }),
+			onError: ({ reason }) => errors.push(reason),
+		});
+		const recipient = await f.p.createSource([evolutionRunTrace, engine.extension]);
+		recipient.setResponses([
+			decision("select_skill_versions", { ids: [record.id], reason: "匹配当前任务" }),
+			(context) => {
+				engine.verifyProviderRequest({ messages: context.messages });
+				return fauxAssistantMessage("已答复。");
+			},
+			decision("check_task_delivery", {
+				checks: [{ requirement: "答复", status: "met", finding: "已答复" }],
+				matches: [
+					{
+						skillId: record.id,
+						instruction: "核对返回字段",
+						entryId: "answer-entry",
+						field: "answer",
+						quote: "已答复。",
+						note: "",
+					},
+				],
+				completedWriteIds: [],
+			}),
+			(context) => {
+				const input = context.messages.map(getMessageText).join("\n");
+				expect(input).toContain("上一次结构化输出无效");
+				expect(input).toContain("不要添加额外字段");
+				expect(input).toContain("match 对象仅使用");
+				return decision("check_task_delivery", {
+					checks: [{ requirement: "答复", status: "met", finding: "已答复" }],
+					matches: [],
+					completedWriteIds: [],
+				});
+			},
+		]);
+
+		await recipient.session.prompt("报告当前限制。");
+
+		const events = recipient.sessionManager.getEntries().filter((entry) => entry.type === "custom");
+		const invalid = events.find((entry) => entry.customType === "evolution-v2-task-check-invalid-response");
+		expect(JSON.stringify(invalid?.data)).toContain('"note":""');
+		expect(events.filter((entry) => entry.customType === "evolution-v2-task-check-response")).toHaveLength(2);
+		expect(
+			JSON.stringify(events.filter((entry) => entry.customType === "evolution-v2-task-check-response")[1]?.data),
+		).toContain('"additionalProperties":false');
+		expect(events.find((entry) => entry.customType === "evolution-v2-task-check")?.data).toMatchObject({
+			matches: [],
+		});
+		expect(errors).toEqual([]);
+	});
+	it("drops a fabricated match when no skill was loaded", async () => {
+		const f = await fixture();
+		const errors: string[] = [];
+		const engine = createEvolutionV2Session({
+			resolve: () => ({ scope: f.p.scope, mode: "empty", workflow: reviewedWorkflow, recallEnabled: false }),
+			onError: ({ reason }) => errors.push(reason),
+		});
+		const recipient = await f.p.createSource([evolutionRunTrace, engine.extension]);
+		recipient.setResponses([
+			decision("select_skill_versions", { ids: [], reason: "没有适用技能" }),
+			(context) => {
+				engine.verifyProviderRequest({ messages: context.messages });
+				return fauxAssistantMessage("已答复。");
+			},
+			(context) => {
+				const input = context.messages.map(getMessageText).join("\n");
+				expect(input).toContain("skills 为空时 matches 必须为空");
+				return decision("check_task_delivery", {
+					checks: [{ requirement: "答复", status: "met", finding: "已答复" }],
+					matches: [
+						{
+							skillId: "0".repeat(64),
+							instruction: "请读取并报告当前限制。",
+							entryId: "user-entry",
+							field: "answer",
+							quote: "请读取并报告当前限制。",
+						},
+					],
+					completedWriteIds: [],
+				});
+			},
+		]);
+
+		await recipient.session.prompt("请读取并报告当前限制。");
+
+		const events = recipient.sessionManager.getEntries().filter((entry) => entry.type === "custom");
+		expect(events.find((entry) => entry.customType === "evolution-v2-task-check")?.data).toMatchObject({
+			matches: [],
+		});
+		expect(events.find((entry) => entry.customType === "evolution-v2-task-outcome")?.data).toMatchObject({
+			matches: [],
+		});
+		expect(errors).toEqual([]);
+	});
+	it("keeps infrastructure failure when the single delivery retry is invalid", async () => {
+		const f = await fixture();
+		const errors: string[] = [];
+		const engine = createEvolutionV2Session({
+			resolve: () => ({ scope: f.p.scope, mode: "empty", workflow: reviewedWorkflow, recallEnabled: false }),
+			onError: ({ reason }) => errors.push(reason),
+		});
+		const recipient = await f.p.createSource([evolutionRunTrace, engine.extension]);
+		const invalid = decision("check_task_delivery", {
+			checks: [{ requirement: "答复", status: "met", finding: "已答复" }],
+			matches: [
+				{
+					skillId: "0".repeat(64),
+					instruction: "请读取并报告当前限制。",
+					entryId: "user-entry",
+					field: "answer",
+					quote: "请读取并报告当前限制。",
+					note: "",
+				},
+			],
+			completedWriteIds: [],
+		});
+		recipient.setResponses([
+			decision("select_skill_versions", { ids: [], reason: "没有适用技能" }),
+			(context) => {
+				engine.verifyProviderRequest({ messages: context.messages });
+				return fauxAssistantMessage("已答复。");
+			},
+			invalid,
+			invalid,
+		]);
+
+		await recipient.session.prompt("请读取并报告当前限制。");
+
+		const events = recipient.sessionManager.getEntries().filter((entry) => entry.type === "custom");
+		expect(errors).toEqual(["Agent decision: incomplete or invalid check_task_delivery (toolUse)."]);
+		expect(events.filter((entry) => entry.customType === "evolution-v2-task-check-response")).toHaveLength(2);
+		expect(events.filter((entry) => entry.customType === "evolution-v2-task-check-invalid-response")).toHaveLength(2);
+		expect(events.some((entry) => entry.customType === "evolution-v2-task-check")).toBe(false);
+	});
 });

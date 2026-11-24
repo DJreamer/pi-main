@@ -6,11 +6,19 @@ import type { EvidenceCatalog } from "./evidence.ts";
 import { hash, text } from "./types.ts";
 
 export const critiqueTool = "review_evidence";
+
+export class InvalidDecisionError extends Error {
+	constructor(name: string, stopReason: string) {
+		super(`Agent decision: incomplete or invalid ${name} (${stopReason}).`);
+		this.name = "InvalidDecisionError";
+	}
+}
+
 export function critiqueContext(catalog: EvidenceCatalog, draft: unknown, previous: unknown): Context {
 	return decisionContext(
 		critiqueTool,
 		critiqueSchema,
-		"独立核对公开用户要求、原始工具参数及结果与草案的每一项。核对数值公式是否能复现实际执行，查找反例、未完成的要求、无依据的通用规则及题目答案泄漏。只查过一个来源不能证明足够。未经验证的建议只能写成下次核查条件。偏好须有用户明确原话。证据不足选 revise；approve 表示来源支持，不代表有效。",
+		"独立核对公开用户要求、原始工具参数及结果与草案的每一项。核对数值公式是否能复现实际执行，查找反例、未完成的要求、无依据的通用规则。只查过一个来源不能证明足够。未经验证的建议只能写成下次核查条件。偏好须有用户明确原话。证据不足选 revise；approve 表示来源支持，不代表有效。",
 		{ trajectory: catalog.trajectory, draft, previous },
 	);
 }
@@ -92,6 +100,6 @@ export function decisionValue<T extends TSchema>(message: AssistantMessage, name
 		call.argumentsError ||
 		!Check(schema, call.arguments)
 	)
-		throw new Error(`Agent decision: incomplete or invalid ${name} (${message.stopReason}).`);
+		throw new InvalidDecisionError(name, message.stopReason);
 	return call.arguments;
 }

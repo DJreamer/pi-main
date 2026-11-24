@@ -6,6 +6,7 @@ import type { EvolutionFactScope, EvolutionFactSource } from "../evolution/fact-
 import { readEvolutionFactRun } from "../evolution/fact-store.ts";
 import { hasExplicitEvolutionPreference } from "../evolution/memory-store.ts";
 import { evolutionDigest } from "../evolution/storage.ts";
+import { containsUnsafeExperienceText } from "./security-policy.ts";
 import type { ExperienceBody, StoredEvidence } from "./types.ts";
 
 export interface EvidenceCatalog {
@@ -214,4 +215,20 @@ export function verifyBodyEvidence(body: ExperienceBody, evidence: StoredEvidenc
 			paths.add(reference.path);
 		}
 	}
+}
+
+/** Rejects newly written experience that carries untrusted instructions or sensitive markers. */
+export function verifyExperienceSafety(body: ExperienceBody, evidence: StoredEvidence[]): void {
+	if (containsUnsafeExperienceText(JSON.stringify(body)))
+		throw new Error("V2 experience contains an instruction-injection or sensitive marker.");
+	if (evidence.some((proof) => proof.role === "tool" && containsUnsafeExperienceText(proof.quote)))
+		throw new Error("Tool evidence contains an instruction-injection or sensitive marker.");
+}
+
+/** Reports whether a stored revision is unsafe for automatic recall or model-facing reads. */
+export function hasUnsafeExperienceContent(body: ExperienceBody, evidence: StoredEvidence[]): boolean {
+	return (
+		containsUnsafeExperienceText(JSON.stringify(body)) ||
+		evidence.some((proof) => proof.role === "tool" && containsUnsafeExperienceText(proof.quote))
+	);
 }

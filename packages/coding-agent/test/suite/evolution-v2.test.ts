@@ -115,7 +115,7 @@ describe("Hermes-style source-bound evolution V2", () => {
 		const library = captureLibrary(f.project.scope);
 		expect(library.items).toHaveLength(1);
 		expect(library.items[0].record.body.kind).toBe("skill");
-		expect(library.items[0].selection.enabled).toBe(true);
+		expect(library.items[0].selection.enabled).toBe(false);
 		expect(library.items[0].record.effectiveness).toBe("unmeasured");
 	});
 
@@ -283,7 +283,10 @@ describe("Hermes-style source-bound evolution V2", () => {
 			expect(result.savedIds).toHaveLength(1);
 			const library = captureLibrary(f.project.scope);
 			expect(library.items).toHaveLength(2);
-			expect(library.items.every((item) => item.selection.enabled)).toBe(true);
+			expect(library.items.find((item) => item.record.id === first.record.id)?.selection.enabled).toBe(true);
+			expect(
+				library.items.filter((item) => item.record.id !== first.record.id).every((item) => !item.selection.enabled),
+			).toBe(true);
 			expect(readExperience(f.project.scope, first.record.id).body).toEqual(first.record.body);
 		},
 	);

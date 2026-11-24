@@ -16,9 +16,10 @@ FILES = (
     ".pi/lib/evolution/README.md",
     "packages/coding-agent/test/suite/evolution-fact-extractor.test.ts",
     "packages/coding-agent/test/suite/evolution-v2.test.ts",
+    "packages/coding-agent/test/suite/evolution-v2-security-policy.test.ts",
     "packages/coding-agent/examples/sdk/26-self-evolution-v2.ts",
     *(".pi/lib/evolution-v2/" + name for name in (
-        "README.md", "types.ts", "evidence.ts", "store.ts", "recall.ts", "review.ts",
+        "README.md", "types.ts", "evidence.ts", "security-policy.ts", "store.ts", "recall.ts", "review.ts",
         "queue.ts", "project.ts", "session.ts", "project-extension.ts", "index.ts",
     )),
 )
