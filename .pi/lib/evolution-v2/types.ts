@@ -164,6 +164,7 @@ export const policyEventSchema = Type.Object(
 			Type.Literal("enable"),
 			Type.Literal("select"),
 			Type.Literal("rollback"),
+			Type.Literal("auto_retire"),
 		]),
 		reason: text,
 		targetEventId: Type.Union([hash, Type.Null()]),
@@ -175,6 +176,21 @@ export const policyEventSchema = Type.Object(
 	{ additionalProperties: false },
 );
 export type PolicyEvent = Static<typeof policyEventSchema>;
+
+export const experienceRetirementSchema = Type.Object(
+	{
+		skillUnretrievedTasks: Type.Integer({ minimum: 1 }),
+		skillUnusedRetrievals: Type.Integer({ minimum: 1 }),
+		memoryUnretrievedTasks: Type.Integer({ minimum: 1 }),
+	},
+	{ additionalProperties: false },
+);
+export type ExperienceRetirement = Static<typeof experienceRetirementSchema>;
+export const experienceRetirement: ExperienceRetirement = {
+	skillUnretrievedTasks: 20,
+	skillUnusedRetrievals: 10,
+	memoryUnretrievedTasks: 50,
+};
 
 export const reviewBudget = {
 	maxRequests: 16,

@@ -26,6 +26,7 @@ export { EvolutionV2Queue, inspectV2Queue } from "./queue.ts";
 export { createReaderTools, executeRead, readSchemas, renderRecall } from "./recall.ts";
 export { managementSchemas, reviewExperience } from "./review.ts";
 export { createEvolutionV2Session } from "./session.ts";
+export { readLifecycleState, recordLifecycleTask } from "./lifecycle.ts";
 export {
 	captureLibrary,
 	experienceFiles,

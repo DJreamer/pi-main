@@ -2,7 +2,8 @@
 
 import { realpathSync } from "node:fs";
 import { isAbsolute, join, relative, sep } from "node:path";
-import type { ExtensionContext, ExtensionFactory, ToolInfo } from "@earendil-works/pi-coding-agent";
+import type { AgentActivityOutcome, ExtensionContext, ExtensionFactory, ToolInfo } from "@earendil-works/pi-coding-agent";
+import { Type } from "typebox";
 import { Check } from "typebox/value";
 import type { EvolutionFactScope } from "../evolution/fact-store.ts";
 import { hasExplicitEvolutionPreference } from "../evolution/memory-store.ts";
@@ -12,8 +13,9 @@ import { createEmbeddingRuntime } from "./embedding-client.ts";
 import type { EmbeddingFactory, RetrievalSettings } from "./embedding-types.ts";
 import { buildEvidenceCatalog } from "./evidence.ts";
 import { createLibraryRetrieval, type RetrievalRuntime } from "./hybrid-retrieval.ts";
+import { recordLifecycleTask, type LifecycleObservation } from "./lifecycle.ts";
 import { EvolutionV2Queue, type QueueBase, type QueueFailure } from "./queue.ts";
-import { createReaderTools, type ReaderContext, readSchemas, renderRecall } from "./recall.ts";
+import { createReaderTools, type ReaderContext, type RecallResult, readSchemas, renderRecall } from "./recall.ts";
 import {
 	blockedToolReason,
 	containsInternalContextDisclosure,
@@ -25,8 +27,8 @@ import {
 	resetSecurityState,
 } from "./security-policy.ts";
 import { captureLibrary, type LibrarySnapshot, readSnapshotExperience, scopeDirectory } from "./store.ts";
-import { type TaskDecision, TaskWorkflow } from "./task-workflow.ts";
-import { type RecallBudget, recallBudget, reviewedWorkflow } from "./types.ts";
+import { containsDelivery, type TaskDecision, TaskWorkflow } from "./task-workflow.ts";
+import { experienceRetirement, type ExperienceRetirement, type RecallBudget, recallBudget, reviewedWorkflow } from "./types.ts";
 import { prepareVectorIndex, readVectorIndex, retrievalSettingsHash } from "./vector-index.ts";
 
 export type SessionBinding = {
@@ -34,6 +36,7 @@ export type SessionBinding = {
 	recallEnabled: boolean;
 	budget?: RecallBudget;
 	retrieval?: RetrievalSettings;
+	retirement?: ExperienceRetirement;
 	runDir?: string;
 	signal?: AbortSignal;
 	workflow?: typeof reviewedWorkflow;
@@ -44,6 +47,49 @@ export interface SessionOptions {
 	embeddingFactory?: EmbeddingFactory;
 	taskDecision?: TaskDecision;
 	canContinueTask?: () => boolean;
+}
+
+interface ActiveTask {
+	id: string;
+	binding: Extract<SessionBinding, { mode: "learn" }>;
+	snapshot: LibrarySnapshot;
+	recall: RecallResult;
+	retrievalNormal: boolean;
+	outcome: AgentActivityOutcome | null;
+	retrievedMemoryIds: Set<string>;
+	memoryToolReads: Map<string, { id: string; content: string }[]>;
+}
+
+const providerMessageSchema = Type.Object(
+	{
+		role: Type.Optional(Type.String()),
+		toolCallId: Type.Optional(Type.String()),
+		tool_call_id: Type.Optional(Type.String()),
+		content: Type.Optional(Type.Unknown()),
+		parts: Type.Optional(Type.Unknown()),
+	},
+	{ additionalProperties: true },
+);
+const providerMessagesSchema = Type.Object({
+	messages: Type.Optional(Type.Array(providerMessageSchema)),
+	input: Type.Optional(Type.Array(providerMessageSchema)),
+	contents: Type.Optional(Type.Array(providerMessageSchema)),
+});
+
+function containsToolResult(payload: unknown, toolCallId: string, experienceId: string, content: string): boolean {
+	if (!Check(providerMessagesSchema, payload)) return false;
+	const messages = payload.messages ?? payload.input ?? payload.contents ?? [];
+	return messages.some(
+		(message) =>
+			(message.role === "toolResult" || message.role === "tool") &&
+			(message.toolCallId === toolCallId || message.tool_call_id === toolCallId) &&
+			containsDelivery({ messages: [message] }, experienceId) &&
+			containsExperienceContent({ messages: [message] }, content),
+	);
+}
+
+function containsExperienceContent(payload: unknown, content: string): boolean {
+	return containsDelivery(payload, content) || containsDelivery(payload, JSON.stringify(content));
 }
 
 /** Owns independent queues while A/B and frozen C never obtain write tools or automatic recovery. */
@@ -58,11 +104,26 @@ export function createEvolutionV2Session(options: SessionOptions): {
 	const queues = new Map<string, { queue: EvolutionV2Queue; base: QueueBase }>();
 	let current: SessionBinding | null = null;
 	let workflow: TaskWorkflow | null = null;
+	let activeTask: ActiveTask | null = null;
 	let setupFailure: string | null = null;
 	const securityState = createSecurityState();
 	const verifyProviderRequest = (payload: unknown) => {
 		if (setupFailure) throw new Error(setupFailure);
 		workflow?.verifyPayload(payload);
+		if (!activeTask) return;
+		if (activeTask.recall.memoryContent && containsDelivery(payload, activeTask.recall.memoryContent))
+			for (const id of activeTask.recall.selectedMemoryIds) activeTask.retrievedMemoryIds.add(id);
+		if (workflow?.delivered) {
+			for (const id of workflow.getMemoryDependencyIds()) {
+				const item = activeTask.snapshot.items.find((candidate) => candidate.record.id === id);
+				if (item?.record.body.kind === "memory" && containsExperienceContent(payload, item.record.body.content))
+					activeTask.retrievedMemoryIds.add(id);
+			}
+		}
+		for (const [toolCallId, memories] of activeTask.memoryToolReads)
+			for (const memory of memories)
+				if (containsToolResult(payload, toolCallId, memory.id, memory.content))
+					activeTask.retrievedMemoryIds.add(memory.id);
 	};
 	let sessionId: string | null = null;
 	let snapshot: LibrarySnapshot | null = null;
@@ -138,6 +199,7 @@ export function createEvolutionV2Session(options: SessionOptions): {
 		const resetBinding = () => {
 			setupFailure = null;
 			workflow = null;
+			activeTask = null;
 			content = { memoryContent: "", catalogContent: "" };
 			reader = { ...reader, snapshot: null };
 			current = null;
@@ -156,9 +218,11 @@ export function createEvolutionV2Session(options: SessionOptions): {
 		pi.on("before_agent_start", async (event, ctx) => {
 			setupFailure = null;
 			workflow = null;
+			activeTask = null;
 			const nextSession = ctx.sessionManager.getSessionId();
 			if (sessionId !== nextSession) reset();
 			sessionId = nextSession;
+			const taskBefore = ctx.sessionManager.getLeafId();
 			try {
 				const tools = pi.getAllTools().filter((tool) => !Object.hasOwn(readSchemas, tool.name));
 				current = options.resolve(ctx, tools);
@@ -232,16 +296,45 @@ export function createEvolutionV2Session(options: SessionOptions): {
 					toolNames: pi.getActiveTools(),
 					budget: binding.budget ?? recallBudget,
 					assertScope,
-					audit: (entry) => pi.appendEntry("evolution-v2-read", entry),
+					audit: (entry) => {
+						if (activeTask && entry.status === "ok" && entry.toolCallId) {
+							const memories = entry.ids.flatMap((id) => {
+								if (!activeTask?.recall.eligibleMemoryIds.includes(id)) return [];
+								const item = activeTask.snapshot.items.find((candidate) => candidate.record.id === id);
+								if (item?.record.body.kind !== "memory") return [];
+								return [{ id, content: item.record.body.content }];
+							});
+							if (memories.length) activeTask.memoryToolReads.set(entry.toolCallId, memories);
+						}
+						if (activeTask && entry.status === "error") activeTask.retrievalNormal = false;
+						pi.appendEntry("evolution-v2-read", entry);
+					},
 					retrieval,
 					signal: binding.signal,
 					onRetrievalError: (reason) => {
+						if (activeTask) activeTask.retrievalNormal = false;
 						options.onError({ jobFile: null, reason });
 						ctx.abort();
 					},
 				};
 				const recalled = await renderRecall(reader, event.messageType === "user" ? event.prompt : "");
 				content = recalled;
+				if (
+					event.messageType === "user" &&
+					binding.mode === "learn" &&
+					binding.recallEnabled &&
+					snapshot
+				)
+					activeTask = {
+						id: evolutionDigest({ scope: binding.scope, sessionId: nextSession, before: taskBefore, prompt: event.prompt }),
+						binding,
+						snapshot,
+						recall: recalled,
+						retrievalNormal: true,
+						outcome: null,
+						retrievedMemoryIds: new Set(),
+						memoryToolReads: new Map(),
+					};
 				pi.appendEntry("evolution-v2-retrieval", {
 					version: 2,
 					scope: binding.scope,
@@ -267,7 +360,7 @@ export function createEvolutionV2Session(options: SessionOptions): {
 									signal: binding.signal ?? ctx.signal,
 								})
 								.result());
-					workflow = new TaskWorkflow(event.prompt, ctx.sessionManager.getLeafId(), decision, (name, data) =>
+					workflow = new TaskWorkflow(event.prompt, taskBefore, decision, (name, data) =>
 						pi.appendEntry(`evolution-v2-task-${name}`, data),
 					);
 					reader.selectedSkillIds = await workflow.select(recalled, reader);
@@ -278,6 +371,7 @@ export function createEvolutionV2Session(options: SessionOptions): {
 				if (current?.workflow === reviewedWorkflow) setupFailure = reason;
 				reader = { ...reader, snapshot: null };
 				content = { memoryContent: "", catalogContent: "" };
+				activeTask = null;
 				current = null;
 				options.onError({ jobFile: null, reason });
 				ctx.abort();
@@ -296,6 +390,7 @@ export function createEvolutionV2Session(options: SessionOptions): {
 				}
 			} catch (error) {
 				content = { memoryContent: "", catalogContent: "" };
+				if (activeTask) activeTask.retrievalNormal = false;
 				options.onError({
 					jobFile: null,
 					reason: error instanceof Error ? error.message : String(error),
@@ -394,6 +489,7 @@ export function createEvolutionV2Session(options: SessionOptions): {
 			}
 		});
 		pi.on("agent_before_settle", async (event, ctx) => {
+			if (activeTask) activeTask.outcome = event.outcome;
 			if (setupFailure || !workflow || !workflow.delivered || workflow.checked || event.outcome !== "completed")
 				return;
 			if (options.canContinueTask && !options.canContinueTask()) {
@@ -427,7 +523,72 @@ export function createEvolutionV2Session(options: SessionOptions): {
 				ctx.abort();
 			}
 		});
-		pi.on("agent_settled", (_event, ctx) => workflow?.finish(ctx.sessionManager.getBranch()));
+		pi.on("agent_settled", (event, ctx) => {
+			const task = activeTask;
+			const activeWorkflow = workflow;
+			const skillObservations = activeWorkflow?.finish(ctx.sessionManager.getBranch()) ?? [];
+			const binding = task?.binding;
+			activeTask = null;
+			if (
+				event.aborted ||
+				!task ||
+				task.outcome !== "completed" ||
+				!task.retrievalNormal ||
+				!binding ||
+				!binding.recallEnabled
+			)
+				return;
+			try {
+				const byId = new Map(skillObservations.map((observation) => [observation.id, observation]));
+				const observations: LifecycleObservation[] = [];
+				for (const id of task.recall.eligibleSkillIds) {
+					const observed = byId.get(id);
+					if (observed) {
+						observations.push(observed);
+						continue;
+					}
+					const item = task.snapshot.items.find((candidate) => candidate.record.id === id);
+					if (item?.record.body.kind === "skill")
+						observations.push({
+							kind: "skill",
+							key: item.selection.key,
+							id,
+							controlVersion: item.selection.controlVersion,
+							outcome: task.recall.catalogIds.includes(id)
+								? "unknown"
+								: "unretrieved",
+						});
+				}
+				for (const id of task.recall.eligibleMemoryIds) {
+					const item = task.snapshot.items.find((candidate) => candidate.record.id === id);
+					if (item?.record.body.kind === "memory")
+						observations.push({
+							kind: "memory",
+							key: item.selection.key,
+							id,
+							controlVersion: item.selection.controlVersion,
+							outcome: task.retrievedMemoryIds.has(id) ? "retrieved" : "unretrieved",
+						});
+				}
+				if (!observations.length) return;
+				const retired = recordLifecycleTask(
+					binding.scope,
+					task.id,
+					observations,
+					binding.retirement ?? experienceRetirement,
+				);
+				if (retired.length)
+					pi.appendEntry("evolution-v2-retirement", {
+						taskId: task.id,
+						events: retired,
+					});
+			} catch (error) {
+				options.onError({
+					jobFile: null,
+					reason: error instanceof Error ? error.message : String(error),
+				});
+			}
+		});
 		const unsubscribe = pi.events.on(evolutionRunRecordedChannel, (data) => {
 			const binding = current;
 			if (!binding || binding.mode !== "learn") return;

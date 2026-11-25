@@ -62,6 +62,14 @@ export function readLibraryState(scope: EvolutionFactScope): LibraryState {
 			throw new Error("V2 library event has a different base selection.");
 		if (decoded.after && (decoded.after.kind !== decoded.kind || decoded.after.key !== decoded.key))
 			throw new Error("V2 event selection must retain its kind and key.");
+		if (
+			decoded.action === "auto_retire" &&
+			(!decoded.before?.enabled ||
+				decoded.after?.enabled ||
+				decoded.before.id !== decoded.after?.id ||
+				decoded.before.controlVersion !== decoded.after?.controlVersion)
+		)
+			throw new Error("V2 automatic retirement must retain its version and control identity.");
 		if (decoded.after) selected.set(key, decoded.after);
 		else selected.delete(key);
 		result.events.push(decoded);
@@ -133,7 +141,7 @@ export function saveExperience(options: {
 	body: ExperienceBody;
 	evidence: StoredEvidence[];
 	baseVersion: string | null;
-	/** Keeps review-generated candidates disabled until an operator enables them. */
+	/** Allows a non-review caller to publish a revision without activating it. */
 	autoEnable?: boolean;
 }): { record: Experience; event: PolicyEvent } {
 	const state = readLibraryState(options.scope);
@@ -217,6 +225,30 @@ export function selectExperience(
 	return event;
 }
 
+/** Automatically disables a still-current version without invalidating its pinned session snapshot. */
+export function retireExperience(
+	scope: EvolutionFactScope,
+	id: string,
+	controlVersion: string,
+	reason: string,
+): PolicyEvent | null {
+	const state = readLibraryState(scope);
+	const before = state.selections.find((item) => item.id === id);
+	if (!before?.enabled || before.controlVersion !== controlVersion) return null;
+	const after: Selection = { ...before, enabled: false };
+	const event = appendEvent(state, {
+		action: "auto_retire",
+		kind: before.kind,
+		key: before.key,
+		before,
+		after,
+		reason,
+		targetEventId: null,
+	});
+	writeViews(state.scope);
+	return event;
+}
+
 /** Rolls back only an unchanged target selection and retains the complete audit chain and Markdown revisions. */
 export function rollbackExperience(scope: EvolutionFactScope, id: string, reason: string): PolicyEvent {
 	if (!reason.trim()) throw new Error("A rollback requires a reason.");
@@ -248,10 +280,18 @@ export function rollbackExperience(scope: EvolutionFactScope, id: string, reason
 export function readSnapshotExperience(snapshot: LibrarySnapshot, id: string): Experience {
 	const item = snapshot.items.find((entry) => entry.record.id === id && entry.selection.enabled);
 	if (!item) throw new Error("Experience is outside this session's enabled snapshot.");
-	const current = readLibraryState(snapshot.scope).selections.find(
+	const state = readLibraryState(snapshot.scope);
+	const current = state.selections.find(
 		(entry) => entry.kind === item.selection.kind && entry.key === item.selection.key,
 	);
-	if (!current?.enabled || current.controlVersion !== item.selection.controlVersion)
+	const retiredAutomatically =
+		state.events.findLast((event) => event.kind === item.selection.kind && event.key === item.selection.key)?.action ===
+		"auto_retire";
+	if (
+		!current ||
+		current.controlVersion !== item.selection.controlVersion ||
+		(!current.enabled && !retiredAutomatically)
+	)
 		throw new Error("An operator changed this experience after the session snapshot.");
 	return readExperience(snapshot.scope, id);
 }

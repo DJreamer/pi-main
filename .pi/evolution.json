@@ -3,6 +3,11 @@
   "workflow": "review-select-check-v1",
   "learningEnabled": true,
   "recallEnabled": true,
+  "retirement": {
+    "skillUnretrievedTasks": 20,
+    "skillUnusedRetrievals": 10,
+    "memoryUnretrievedTasks": 50
+  },
   "retrieval": {
     "mode": "hybrid",
     "lexical": {

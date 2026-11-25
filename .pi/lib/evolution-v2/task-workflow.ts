@@ -9,10 +9,15 @@ import { evolutionDigest } from "../evolution/storage.ts";
 import { decisionContext, decisionValue, deliverySchema, InvalidDecisionError, selectionSchema } from "./decisions.ts";
 import { executeRead, type ReaderContext, type RecallResult } from "./recall.ts";
 import { experienceFiles, readSnapshotExperience } from "./store.ts";
+import type { LifecycleObservation } from "./lifecycle.ts";
 
 export type TaskDecision = (phase: "selection" | "delivery_check", context: Context) => Promise<AssistantMessage>;
 type Audit = (event: string, data: unknown) => void;
 type Match = Static<typeof deliverySchema>["matches"][number];
+type SkillOutcome = "used" | "unused" | "unknown" | "unretrieved";
+type SelectionIdentity =
+	| { kind: "skill"; key: string; controlVersion: string }
+	| { kind: "memory"; key: string; controlVersion: string };
 
 /** Looks only in serialized conversation messages, never tool descriptions or arbitrary payload metadata. */
 export function containsDelivery(payload: unknown, frame: string): boolean {
@@ -115,6 +120,13 @@ export class TaskWorkflow {
 	private readonly audit: Audit;
 	private readonly skills = new Map<string, string>();
 	private matches: Match[] = [];
+	private readonly eligibleMemoryIds = new Set<string>();
+	private readonly eligibleSkillIds = new Set<string>();
+	private readonly catalogSkillIds = new Set<string>();
+	private readonly selectedSkillIds = new Set<string>();
+	private readonly selections = new Map<string, SelectionIdentity>();
+	private readonly memoryDependencyIds = new Set<string>();
+	private checkHasUnknown = false;
 	private readonly completedWrites: {
 		tool: string;
 		arguments: Record<string, unknown>;
@@ -128,6 +140,22 @@ export class TaskWorkflow {
 	}
 
 	async select(recall: RecallResult, reader: ReaderContext): Promise<ReadonlySet<string>> {
+		this.eligibleMemoryIds.clear();
+		this.eligibleSkillIds.clear();
+		this.catalogSkillIds.clear();
+		this.selectedSkillIds.clear();
+		this.selections.clear();
+		this.memoryDependencyIds.clear();
+		for (const id of recall.eligibleMemoryIds) this.eligibleMemoryIds.add(id);
+		for (const id of recall.eligibleSkillIds) this.eligibleSkillIds.add(id);
+		for (const id of recall.catalogIds) this.catalogSkillIds.add(id);
+		for (const item of reader.snapshot?.items ?? [])
+			if (this.eligibleMemoryIds.has(item.record.id) || this.eligibleSkillIds.has(item.record.id))
+				this.selections.set(item.record.id, {
+					kind: item.selection.kind,
+					key: item.selection.key,
+					controlVersion: item.selection.controlVersion,
+				});
 		const name = "select_skill_versions";
 		const context = decisionContext(
 			name,
@@ -147,6 +175,7 @@ export class TaskWorkflow {
 		const bundles: unknown[] = [];
 		const skipped: { id: string; reason: string }[] = [];
 		for (const id of choice.ids) {
+			this.selectedSkillIds.add(id);
 			const read = await executeRead(
 				{ ...reader, audit: (event) => this.audit("host-read", event) },
 				"evolution_skill_view",
@@ -163,6 +192,14 @@ export class TaskWorkflow {
 			}
 			if (!reader.snapshot) throw new Error("Selected revision has no frozen snapshot.");
 			const record = readSnapshotExperience(reader.snapshot, id);
+			if (record.body.kind === "skill")
+				for (const key of record.body.requiredMemoryKeys) {
+					const dependency = reader.snapshot.items.find(
+						(item) => item.selection.enabled && item.record.body.kind === "memory" && item.record.body.key === key,
+					);
+					if (dependency && this.eligibleMemoryIds.has(dependency.record.id))
+						this.memoryDependencyIds.add(dependency.record.id);
+				}
 			this.skills.set(id, experienceFiles(record)[0][1]);
 			bundles.push(read.data);
 		}
@@ -251,6 +288,7 @@ export class TaskWorkflow {
 			return Boolean(skill && match.instruction.trim().length > 0 && skill.includes(match.instruction));
 		});
 		this.matches = matches;
+		this.checkHasUnknown = check.checks.some((item) => item.status === "unknown");
 		for (const call of data.calls) {
 			if (call.isError === false && check.completedWriteIds.includes(call.id)) this.completedWrites.push(call);
 		}
@@ -260,7 +298,7 @@ export class TaskWorkflow {
 			.map((item) => `${item.requirement} — ${item.finding}`);
 	}
 
-	finish(branch: SessionEntry[]): void {
+	finish(branch: SessionEntry[]): LifecycleObservation[] {
 		const data = currentEvidence(branch, this.before);
 		const matches = this.matches.map((match) => {
 			const call = data.calls.find((item) => item.id === match.entryId && item.isError === false);
@@ -286,5 +324,21 @@ export class TaskWorkflow {
 			matches,
 			...data,
 		});
+		const observations: LifecycleObservation[] = [];
+		for (const id of this.eligibleSkillIds) {
+			const selection = this.selections.get(id);
+			if (!selection || selection.kind !== "skill") continue;
+			let outcome: SkillOutcome;
+			if (!this.catalogSkillIds.has(id)) outcome = "unretrieved";
+			else if (!this.selectedSkillIds.has(id)) outcome = "unused";
+			else if (!this.skills.has(id) || !this.checked || this.checkHasUnknown) outcome = "unknown";
+			else outcome = matches.some((match) => match.skillId === id && match.verifiedQuote) ? "used" : "unused";
+			observations.push({ ...selection, id, outcome });
+		}
+		return observations;
+	}
+
+	getMemoryDependencyIds(): ReadonlySet<string> {
+		return this.memoryDependencyIds;
 	}
 }

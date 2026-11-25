@@ -10,7 +10,7 @@ import type { EvolutionFactScope } from "../evolution/fact-store.ts";
 import { evolutionDigest, publishEvolutionJSON } from "../evolution/storage.ts";
 import { defaultHybridSettings, retrievalSettingsSchema } from "./embedding-types.ts";
 import { createReaderTools } from "./recall.ts";
-import { recallBudget, reviewedWorkflow, text } from "./types.ts";
+import { experienceRetirement, experienceRetirementSchema, recallBudget, reviewedWorkflow, text } from "./types.ts";
 
 export const projectSchema = Type.Object(
 	{
@@ -18,6 +18,7 @@ export const projectSchema = Type.Object(
 		workflow: Type.Optional(Type.Literal(reviewedWorkflow)),
 		learningEnabled: Type.Boolean(),
 		recallEnabled: Type.Boolean(),
+		retirement: Type.Optional(experienceRetirementSchema),
 		retrieval: Type.Optional(retrievalSettingsSchema),
 		environment: text,
 		learningModel: Type.Union([
@@ -83,6 +84,7 @@ export function initializeV2Project(cwd: string): V2Project {
 			workflow: reviewedWorkflow,
 			learningEnabled: true,
 			recallEnabled: true,
+			retirement: { ...experienceRetirement },
 			retrieval: defaultHybridSettings(
 				1 / 6.7118,
 				"2026-11-18 中国外汇交易中心人民币汇率中间价：1 USD = 6.7118 CNY；固定预算折算，非结算汇率，不自动刷新。https://www.chinamoney.com.cn/chinese/bkccpr/index.html?tab=2",

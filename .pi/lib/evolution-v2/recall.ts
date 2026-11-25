@@ -247,6 +247,8 @@ export interface RecallResult {
 	catalogContent: string;
 	selectedMemoryIds: string[];
 	catalogIds: string[];
+	eligibleMemoryIds: string[];
+	eligibleSkillIds: string[];
 	skipped: { id: string; reason: string }[];
 	ranks: RankedExperience[];
 }
@@ -340,6 +342,8 @@ export async function renderRecall(context: ReaderContext, query: string): Promi
 		catalogContent,
 		selectedMemoryIds,
 		catalogIds,
+		eligibleMemoryIds: available.filter((record) => record.body.kind === "memory").map((record) => record.id),
+		eligibleSkillIds: available.filter((record) => record.body.kind === "skill").map((record) => record.id),
 		skipped,
 		ranks,
 	};

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- V2 reviewed experiences are enabled by default and are retired after count-based retrieval and verified-use thresholds. Statistics are recorded only after successful learning-mode tasks and preserve all experience evidence.
+
 ### Fixed
 
 - Fixed MCP tools loaded by `tool_search` being dropped on resume and `/reload` when an extension deactivates only its own tool at `session_start`, as pi-web-access and pi-subagents do in `toolActivation: "auto"` mode ([#11996](https://github.com/earendil-works/pi/issues/11996))

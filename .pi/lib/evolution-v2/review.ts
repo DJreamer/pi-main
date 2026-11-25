@@ -107,7 +107,7 @@ const instructions = [
 	"优先补充已有步骤中的条件或分支；references/*.md 只存按主题复用的说明，不生成可执行文件。",
 	"requiredMemoryKeys 只列出缺少就无法安全使用的必要记忆，允许为空。稳定流程尽量自包含，不把临时数值写死。",
 	"工具返回错误时，在剩余预算内读取或修正；已成功的写入不要重复提交。所有写入仍是效果未评测的候选。",
-	"新候选写入后保持禁用；只有操作员检查 revision 和证据后，才能通过 enable 显式启用。",
+	"独立复核通过后发布并启用新候选，状态仍为 candidate / unmeasured。未通过复核的草稿不会发布。",
 	"只可调用经验查询和管理工具，不能执行任何任务环境工具。没有值得保存的内容时直接说明并结束，不强制生成经验。",
 ].join("\n");
 
@@ -398,7 +398,6 @@ export async function reviewExperience(options: ReviewOptions): Promise<{ result
 							body,
 							evidence,
 							baseVersion: baseVersion ?? null,
-							autoEnable: false,
 						});
 						result.savedIds.push(saved.record.id);
 						const proposal = proposals.get(`${body.kind}:${body.key}`);
@@ -412,7 +411,7 @@ export async function reviewExperience(options: ReviewOptions): Promise<{ result
 							key: saved.record.body.key,
 							kind: saved.record.body.kind,
 							eventId: saved.event.id,
-							enabled: false,
+							enabled: true,
 							effectiveness: "unmeasured",
 						};
 						ok = true;

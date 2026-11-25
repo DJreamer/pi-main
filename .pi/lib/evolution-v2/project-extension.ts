@@ -11,6 +11,7 @@ import { inspectV2Queue } from "./queue.ts";
 import { readSchemas } from "./recall.ts";
 import { createEvolutionV2Session } from "./session.ts";
 import { captureLibrary, readExperience, rollbackExperience, scopeDirectory, selectExperience } from "./store.ts";
+import { experienceRetirement } from "./types.ts";
 import { prepareVectorIndex, readVectorIndex } from "./vector-index.ts";
 
 /** Makes V2 the sole project runtime while retaining explicit historical SDK and evaluation entry points. */
@@ -36,6 +37,7 @@ export function createV2ProjectExtension(): ExtensionFactory {
 					scope,
 					recallEnabled: project.config.recallEnabled,
 					budget: project.config.recallBudget,
+					retirement: project.config.retirement ?? experienceRetirement,
 					retrieval: project.config.retrieval ?? { mode: "keyword" as const },
 				};
 				if (!project.config.learningEnabled) return { ...common, mode: "read" };
@@ -226,6 +228,17 @@ export function createV2ProjectExtension(): ExtensionFactory {
 							scope,
 							directory: scopeDirectory(scope),
 							config: project.config,
+							retirement: project.config.retirement ?? experienceRetirement,
+							retirements: library.events
+								.filter((event) => event.action === "auto_retire")
+								.map((event) => ({
+									eventId: event.id,
+									createdAt: event.createdAt,
+									kind: event.kind,
+									key: event.key,
+									revisionId: event.before?.id ?? null,
+									reason: event.reason,
+								})),
 							head: library.head,
 							items: library.items.map(({ record, selection }) => ({
 								...selection,

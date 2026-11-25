@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import evolutionRunTrace from "../../../../.pi/extensions/evolution-run-trace.ts";
 import { initializeEvolutionProject, readEvolutionProject } from "../../../../.pi/lib/evolution/project-config.ts";
 import { buildEvidenceCatalog, resolveEvidence } from "../../../../.pi/lib/evolution-v2/evidence.ts";
-import { initializeV2Project, readV2Project } from "../../../../.pi/lib/evolution-v2/project.ts";
+import { initializeV2Project, readV2Project, writeV2Project } from "../../../../.pi/lib/evolution-v2/project.ts";
 import { createV2ProjectExtension } from "../../../../.pi/lib/evolution-v2/project-extension.ts";
 import { EvolutionV2Queue, inspectV2Queue } from "../../../../.pi/lib/evolution-v2/queue.ts";
 import {
@@ -31,7 +31,7 @@ import {
 	selectExperience,
 } from "../../../../.pi/lib/evolution-v2/store.ts";
 import type { MemoryDraft, SkillDraft } from "../../../../.pi/lib/evolution-v2/types.ts";
-import { recallBudget } from "../../../../.pi/lib/evolution-v2/types.ts";
+import { experienceRetirement, recallBudget } from "../../../../.pi/lib/evolution-v2/types.ts";
 import { createEvolutionFactProject, runEvolutionFactTask } from "./fixtures/evolution-facts.ts";
 import { getMessageText, getToolResult } from "./harness.ts";
 
@@ -115,7 +115,7 @@ describe("Hermes-style source-bound evolution V2", () => {
 		const library = captureLibrary(f.project.scope);
 		expect(library.items).toHaveLength(1);
 		expect(library.items[0].record.body.kind).toBe("skill");
-		expect(library.items[0].selection.enabled).toBe(false);
+		expect(library.items[0].selection.enabled).toBe(true);
 		expect(library.items[0].record.effectiveness).toBe("unmeasured");
 	});
 
@@ -285,7 +285,7 @@ describe("Hermes-style source-bound evolution V2", () => {
 			expect(library.items).toHaveLength(2);
 			expect(library.items.find((item) => item.record.id === first.record.id)?.selection.enabled).toBe(true);
 			expect(
-				library.items.filter((item) => item.record.id !== first.record.id).every((item) => !item.selection.enabled),
+				library.items.filter((item) => item.record.id !== first.record.id).every((item) => item.selection.enabled),
 			).toBe(true);
 			expect(readExperience(f.project.scope, first.record.id).body).toEqual(first.record.body);
 		},
@@ -726,6 +726,7 @@ describe("Hermes-style source-bound evolution V2", () => {
 			recallEnabled: true,
 			learningModel: { provider: "deepseek", id: "deepseek-flash" },
 			recallBudget,
+			retirement: experienceRetirement,
 			retrieval: {
 				mode: "hybrid",
 				lexical: { algorithm: "bm25", analyzer: "pi-terms-v2" },
@@ -733,6 +734,8 @@ describe("Hermes-style source-bound evolution V2", () => {
 			},
 		});
 		expect(initializeV2Project(f.project.root)).toEqual(project);
+		writeV2Project(project, { ...project.config, retirement: undefined });
+		expect(readV2Project(f.project.root)?.config.retirement).toBeUndefined();
 		const backup = join(f.project.root, ".pi", "evolution-v2", "config-backups");
 		expect(readdirSync(backup)).toHaveLength(1);
 		expect(JSON.parse(readFileSync(join(backup, readdirSync(backup)[0]), "utf8"))).toMatchObject({
