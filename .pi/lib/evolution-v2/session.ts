@@ -472,7 +472,7 @@ export function createEvolutionV2Session(options: SessionOptions): {
 			return { message: { ...event.message, content } };
 		});
 		pi.on("tool_call", (event) => {
-			const securityReason = blockedToolReason(securityState, event.toolName, event.input);
+			const securityReason = blockedToolReason(securityState, event.input);
 			if (securityReason || setupFailure || (workflow && !workflow.allowsCall(event.toolName, event.input))) {
 				const reason =
 					securityReason ??

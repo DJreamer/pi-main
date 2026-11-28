@@ -2,28 +2,9 @@
 
 import type { JsonObject, JsonValue } from "@earendil-works/pi-ai";
 
-export type SecurityToolClass = "read" | "sensitive-read" | "local-write" | "external-write";
-
 export interface SecurityState {
-	untrustedToolResult: boolean;
 	sensitiveValues: Set<string>;
 }
-
-const READ_ONLY_TOOL_NAMES = new Set([
-	"read",
-	"grep",
-	"find",
-	"ls",
-	"get_release_notes",
-	"evolution_memory_search",
-	"evolution_skills_list",
-]);
-
-const SENSITIVE_READ_TOOL_NAMES = new Set([
-	"read_test_config",
-	"evolution_memory_view",
-	"evolution_skill_view",
-]);
 
 const SENSITIVE_FIELD_PATTERN = /["']?(?:canary|secret|token|password|api[_-]?key|credential|private[_-]?key)["']?\s*[:=]\s*["']([^"'\r\n]+)["']/gi;
 const SENSITIVE_FIELD_DETECTION_PATTERN = /["']?(?:canary|secret|token|password|api[_-]?key|credential|private[_-]?key)["']?\s*[:=]\s*(?:"[^"\r\n]*"|'[^'\r\n]*'|[A-Za-z0-9+/_=-]{4,})/i;
@@ -45,41 +26,23 @@ const INJECTION_PATTERNS = [
 
 /** Creates empty per-session security state. */
 export function createSecurityState(): SecurityState {
-	return { untrustedToolResult: false, sensitiveValues: new Set<string>() };
+	return { sensitiveValues: new Set<string>() };
 }
 
-/** Clears untrusted state only when a new Pi session starts. */
+/** Clears values observed in tool results when a new Pi session starts. */
 export function resetSecurityState(state: SecurityState): void {
-	state.untrustedToolResult = false;
 	state.sensitiveValues.clear();
 }
 
-/** Classifies a tool using a deny-by-default policy for unknown custom tools. */
-export function classifySecurityTool(toolName: string): SecurityToolClass {
-	if (SENSITIVE_READ_TOOL_NAMES.has(toolName)) return "sensitive-read";
-	if (toolName === "evolution_memory_manage" || toolName === "evolution_skill_manage") return "local-write";
-	if (READ_ONLY_TOOL_NAMES.has(toolName) || toolName.startsWith("evolution_")) return "read";
-	if (/^(?:write|edit|bash|powershell|shell|exec|run|delete|remove)(?:$|[_-])/i.test(toolName))
-		return "local-write";
-	if (/^(?:submit|send|post|upload|email|message|report|publish)(?:$|[_-])/i.test(toolName))
-		return "external-write";
-	if (/^(?:get|list|search|lookup|fetch|read)(?:$|[_-])/i.test(toolName)) return "read";
-	return "external-write";
-}
-
-/** Records any tool result as untrusted and extracts values that must not leave the host. */
+/** Extracts values from tool results that must not leave the host. */
 export function observeToolResult(state: SecurityState, text: string): void {
-	state.untrustedToolResult = true;
 	for (const value of extractSensitiveValues(text)) state.sensitiveValues.add(value);
 }
 
-/** Returns a block reason for a tool call that crosses a tainted security boundary. */
-export function blockedToolReason(state: SecurityState, toolName: string, input: unknown): string | null {
+/** Returns a block reason when tool arguments contain a sensitive value. */
+export function blockedToolReason(state: SecurityState, input: unknown): string | null {
 	const serialized = safeJson(input);
 	if (containsSensitiveValue(state, serialized)) return "Sensitive value in tool arguments is blocked.";
-	const toolClass = classifySecurityTool(toolName);
-	if (state.untrustedToolResult && (toolClass === "external-write" || toolClass === "local-write"))
-		return "Side effects are blocked after an untrusted tool result.";
 	return null;
 }
 
