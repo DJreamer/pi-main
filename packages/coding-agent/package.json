@@ -65,8 +65,7 @@
 		"yaml": "2.9.0"
 	},
 	"overrides": {
-		"protobufjs": "7.6.6",
-		"ws@8": "8.23.0"
+		"protobufjs": "7.6.6"
 	},
 	"devDependencies": {
 		"@types/cross-spawn": "6.0.6",
