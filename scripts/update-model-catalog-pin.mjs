@@ -72,6 +72,12 @@ export function hydrateModelCatalogBytes(root, bytes, options = {}) {
 	}
 }
 
+/** Hydrate provider data from a verified immutable catalog without changing the Nix pin. */
+export async function hydrateModelCatalogRevision(root, revision) {
+	if (!REVISION_RE.test(revision)) throw new Error(`Invalid model catalog revision: ${revision}`);
+	hydrateModelCatalogBytes(root, await fetchRevision(revision));
+}
+
 /** Return why the catalog cannot hydrate this checkout, or undefined if it can. */
 function hydrationProblem(root, bytes) {
 	try {
@@ -128,10 +134,15 @@ export async function updateModelCatalogPin(root, { ifStale = false } = {}) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
 	const args = process.argv.slice(2);
-	if (args.length > 1 || (args.length === 1 && args[0] !== "--if-stale")) {
-		throw new Error("Usage: node scripts/update-model-catalog-pin.mjs [--if-stale]");
-	}
 	const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-	const { revision, updated } = await updateModelCatalogPin(root, { ifStale: args[0] === "--if-stale" });
-	console.log(`${updated ? "Pinned" : "Kept"} model catalog ${revision}`);
+	if (args[0] === "--hydrate" && args.length === 2) {
+		await hydrateModelCatalogRevision(root, args[1]);
+		console.log(`Hydrated model catalog ${args[1]}`);
+	} else {
+		if (args.length > 1 || (args.length === 1 && args[0] !== "--if-stale")) {
+			throw new Error("Usage: node scripts/update-model-catalog-pin.mjs [--if-stale | --hydrate <revision>]");
+		}
+		const { revision, updated } = await updateModelCatalogPin(root, { ifStale: args[0] === "--if-stale" });
+		console.log(`${updated ? "Pinned" : "Kept"} model catalog ${revision}`);
+	}
 }

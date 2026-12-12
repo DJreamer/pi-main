@@ -45,10 +45,10 @@ export async function createEvolutionFactProject() {
 							label: "Export limits",
 							description: "Read the service's current limits.",
 							parameters: Type.Object({}),
-							execute: async () => ({
-								content: [{ type: "text", text: JSON.stringify({ maxBatchSize: getLimit() }) }],
-								details: {},
-							}),
+							execute: async () => {
+								const details = { maxBatchSize: getLimit() };
+								return { content: [{ type: "text", text: JSON.stringify(details) }], details };
+							},
 						}),
 				],
 			});
@@ -101,16 +101,11 @@ export function latestEvolutionFact(harness: Harness): EvolutionFact {
 		.findLast((entry) => entry.type === "message" && entry.message.role === "toolResult");
 	if (result?.type !== "message" || result.message.role !== "toolResult")
 		throw new Error("Expected a native tool result.");
-	const decoded: unknown = JSON.parse(
-		result.message.content
-			.filter((part) => part.type === "text")
-			.map((part) => part.text)
-			.join("\n"),
-	);
-	// Tool-result boundary: the fixture's fact value follows the actual service response, including changed limits.
-	if (!Check(Type.Object({ maxBatchSize: Type.Integer({ minimum: 1 }) }), decoded))
+	// The security policy can wrap the displayed text. The persisted tool details hold the fixture's response value.
+	const details = result.message.details;
+	if (!Check(Type.Object({ maxBatchSize: Type.Integer({ minimum: 1 }) }), details))
 		throw new Error("Expected the local service's batch limit.");
-	const value = decoded.maxBatchSize;
+	const value = details.maxBatchSize;
 	return {
 		key: "start_export.batchSize.maximum",
 		value,

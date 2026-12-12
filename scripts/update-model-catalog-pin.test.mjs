@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, mock, test } from "node:test";
-import { updateModelCatalogPin } from "./update-model-catalog-pin.mjs";
+import { hydrateModelCatalogRevision, updateModelCatalogPin } from "./update-model-catalog-pin.mjs";
 
 const model = {
 	type: "chat",
@@ -90,6 +90,21 @@ function mockPiDev({ live = liveRevision, failure } = {}) {
 	});
 	return requests;
 }
+
+test("hydrates CI provider data from the selected revision without discovering a newer catalog", async () => {
+	const requests = mockPiDev();
+	await hydrateModelCatalogRevision(root, liveRevision);
+	assert.deepEqual(requests, [`https://pi.dev/api/models/revisions/${liveRevision}?${typed}`]);
+	const data = JSON.parse(readFileSync(join(root, "packages/ai/src/providers/data/test-provider.json"), "utf8"));
+	assert.deepEqual(data["openai-completions"]["chat:model-b"], { ...model, id: "model-b" });
+	assert.equal(readPin(), pinFile(currentRevision));
+});
+
+test("refuses to hydrate CI provider data when the revision hash does not match", async () => {
+	mockPiDev({ failure: "revision-hash" });
+	await assert.rejects(hydrateModelCatalogRevision(root, liveRevision), /does not match its content/);
+	assert.equal(readPin(), pinFile(currentRevision));
+});
 
 test("pins the newest typed catalog after verifying its immutable URL", async () => {
 	const requests = mockPiDev();

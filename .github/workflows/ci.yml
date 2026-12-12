@@ -13,6 +13,10 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # Downstream tests use model IDs from this revision of the catalog.
+  CI_MODEL_CATALOG_REVISION: ${{ github.repository != 'earendil-works/pi' && 'sha256-4cbd75daee429216860f6e5b7e13b4ddb12b495f6947061e5777edd27ce0b4f1' || '' }}
+
 jobs:
   build-check:
     runs-on: ubuntu-latest
@@ -29,8 +33,12 @@ jobs:
       - name: Install dependencies
         run: npm ci --ignore-scripts
 
+      - name: Hydrate the pinned model catalog
+        if: env.CI_MODEL_CATALOG_REVISION != ''
+        run: node scripts/update-model-catalog-pin.mjs --hydrate "$CI_MODEL_CATALOG_REVISION"
+
       - name: Build
-        run: npm run build
+        run: npm run ${{ env.CI_MODEL_CATALOG_REVISION == '' && 'build' || 'build:offline' }}
 
       # Previews are published for main, release tags and PRs from branches of this repo only (see preview-packages.yml).
       - name: Pack preview packages
@@ -54,11 +62,24 @@ jobs:
 
       # The checkout has no tags; the released changelog sections are compared with the newest release tag.
       - name: Fetch the newest release tag
+        id: release-tag
         run: |
-          tag=$(git ls-remote --tags --sort=-v:refname origin 'v*.*.*' | grep -v '\^{}' | head -1 | sed 's#.*refs/tags/##')
-          git fetch --depth=1 origin "refs/tags/$tag:refs/tags/$tag"
+          set -euo pipefail
+          tags=$(git ls-remote --tags --refs --sort=-version:refname origin 'v*.*.*')
+          if [[ -z "$tags" ]]; then
+            if [[ "$GITHUB_REPOSITORY" == 'earendil-works/pi' ]]; then
+              echo "::error::No release tags in the upstream repository"
+              exit 1
+            fi
+            echo "::notice::No release tags in this repository; skipping the released changelog comparison"
+            exit 0
+          fi
+          read -r _ ref <<< "$tags"
+          git fetch --depth=1 origin "$ref:$ref"
+          echo 'found=true' >> "$GITHUB_OUTPUT"
 
       - name: Check released changelog sections
+        if: steps.release-tag.outputs.found == 'true'
         run: npm run check:released-changelogs
 
   # Tests are split across parallel jobs so the slowest suites do not run back to back.
@@ -93,8 +114,12 @@ jobs:
       - name: Install dependencies
         run: npm ci --ignore-scripts
 
+      - name: Hydrate the pinned model catalog
+        if: env.CI_MODEL_CATALOG_REVISION != ''
+        run: node scripts/update-model-catalog-pin.mjs --hydrate "$CI_MODEL_CATALOG_REVISION"
+
       - name: Build
-        run: npm run build
+        run: npm run ${{ env.CI_MODEL_CATALOG_REVISION == '' && 'build' || 'build:offline' }}
 
       - name: Build the pi-env daemon
         if: matrix.name == 'other'
