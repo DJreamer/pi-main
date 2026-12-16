@@ -1,6 +1,5 @@
-# Builds p2's web UI for Radius Cloud Brain after CI passes on main (apps/p2/scripts/cloud-bundle.ts) and uploads it
-# to the R2 bucket pi-ui under the commit's full SHA, which Radius serves under /pi/ui/. Builds are immutable: a SHA
-# that has one is skipped. Never runs for PRs: the job holds R2 write credentials.
+# Builds p2's web UI for Radius Cloud Brain after CI passes on main. Radius serves bundles from the R2 bucket pi-ui
+# under /pi/ui/<sha>/. Downstream repositories without R2 credentials can download their bundle from GitHub Actions.
 
 name: p2 cloud bundle
 
@@ -11,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       sha:
-        description: Full commit SHA to build and upload
+        description: Full commit SHA to build into a bundle
         required: true
         type: string
 
@@ -30,12 +29,22 @@ jobs:
     environment: pi-model-upload
     env:
       SHA: ${{ github.event.workflow_run.head_sha || inputs.sha }}
-      AWS_ACCESS_KEY_ID: ${{ secrets.PI_ARTIFACTS_R2_ACCESS_KEY_ID }}
-      AWS_SECRET_ACCESS_KEY: ${{ secrets.PI_ARTIFACTS_R2_SECRET_ACCESS_KEY }}
-      AWS_DEFAULT_REGION: auto
-      AWS_EC2_METADATA_DISABLED: 'true'
-      R2: --endpoint-url https://67c0d357268b0fca6e0b465bb9d01b84.r2.cloudflarestorage.com
     steps:
+      - name: Select bundle destination
+        id: destination
+        env:
+          HAS_R2_ACCESS_KEY_ID: ${{ secrets.PI_ARTIFACTS_R2_ACCESS_KEY_ID != '' }}
+          HAS_R2_SECRET_ACCESS_KEY: ${{ secrets.PI_ARTIFACTS_R2_SECRET_ACCESS_KEY != '' }}
+        run: |
+          if [[ "$HAS_R2_ACCESS_KEY_ID" == true && "$HAS_R2_SECRET_ACCESS_KEY" == true ]]; then
+            echo 'target=r2' >> "$GITHUB_OUTPUT"
+          elif [[ "$GITHUB_REPOSITORY" == 'earendil-works/pi' || "$HAS_R2_ACCESS_KEY_ID" != "$HAS_R2_SECRET_ACCESS_KEY" ]]; then
+            echo '::error::Both PI_ARTIFACTS_R2_ACCESS_KEY_ID and PI_ARTIFACTS_R2_SECRET_ACCESS_KEY are required for R2 publication.'
+            exit 1
+          else
+            echo 'target=actions' >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -60,14 +69,29 @@ jobs:
         run: node --import ./src/source.ts scripts/cloud-bundle.ts "$SHA" "$RUNNER_TEMP/cloud-bundle"
 
       # The manifest goes last, so a build whose manifest exists is complete.
-      - name: Upload
+      - name: Upload to R2
+        if: steps.destination.outputs.target == 'r2'
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.PI_ARTIFACTS_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.PI_ARTIFACTS_R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_EC2_METADATA_DISABLED: 'true'
+          R2_ENDPOINT: https://67c0d357268b0fca6e0b465bb9d01b84.r2.cloudflarestorage.com
         run: |
-          if aws s3api head-object $R2 --bucket pi-ui --key "$SHA/manifest.json" >/dev/null 2>&1; then
+          if aws s3api head-object --endpoint-url "$R2_ENDPOINT" --bucket pi-ui --key "$SHA/manifest.json" >/dev/null 2>&1; then
             echo "pi-ui/$SHA exists: kept"
             exit 0
           fi
           cache="public, max-age=31536000, immutable"
-          aws s3 cp $R2 --recursive --exclude manifest.json --cache-control "$cache" \
+          aws s3 cp --endpoint-url "$R2_ENDPOINT" --recursive --exclude manifest.json --cache-control "$cache" \
             "$RUNNER_TEMP/cloud-bundle/$SHA" "s3://pi-ui/$SHA"
-          aws s3 cp $R2 --cache-control "$cache" \
+          aws s3 cp --endpoint-url "$R2_ENDPOINT" --cache-control "$cache" \
             "$RUNNER_TEMP/cloud-bundle/$SHA/manifest.json" "s3://pi-ui/$SHA/manifest.json"
+
+      - name: Save bundle to GitHub Actions
+        if: steps.destination.outputs.target == 'actions'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: p2-cloud-bundle-${{ env.SHA }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/cloud-bundle/${{ env.SHA }}
+          if-no-files-found: error
